@@ -1,5 +1,6 @@
 import { allocate } from './allocation';
 import { cycleState, planAfterSpending } from './budget';
+import { demoData } from './demo';
 import { dailyLimit, payCycle, periodSummary } from './analytics';
 import { parseAmount, formatNumber } from './money';
 import { missingCards, quote, quoteSingle } from './quote';
@@ -304,4 +305,22 @@ describe('wallet', () => {
     expect(safeTotal([received, received], 'USD')).toBe(400);
     expect(receivedByCard([received, received], 'USD')).toMatchObject([{ total: 1000 }]);
   });
+});
+
+describe('demo data', () => {
+  // Oy boshi, oy oxiri va ertalab: namuna har qanday kunda bir xil ko'rinishi kerak.
+  it.each([new Date(2026, 11, 1, 16), new Date(2026, 2, 31, 7), new Date(2026, 0, 12, 23)])(
+    'tells a consistent story on %s',
+    (now) => {
+      const d = demoData(now, (key) => key);
+      const limit = dailyLimit(d.txs, d.transfers, 'RUB', d.payday, now)!;
+      expect(limit.remaining).toBe(1030000);
+      expect(limit.today).toBeGreaterThan(0);
+      expect(onHand(d.salary, d.txs, d.transfers, 'RUB', d.payday, now)).toBe(1030000);
+      expect(sentByRelation(d.transfers, 'RUB', d.payday, now).mother).toBe(300000);
+      const summary = periodSummary(d.txs, d.transfers, 'RUB', d.payday, now);
+      expect(summary.income).toBe(10000000);
+      expect(summary.prevExpense).toBeGreaterThan(0);
+    },
+  );
 });

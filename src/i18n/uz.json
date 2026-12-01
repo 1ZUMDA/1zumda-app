@@ -160,5 +160,7 @@
   "balanceLabel": "Balans",
   "balanceHint": "Demo: balansni o'zingiz kiritasiz. Haqiqiy ilovada bankdan keladi.",
   "payFrom": "Qaysi kartamdan",
-  "notEnoughCard": "Kartada {{amount}} yetmaydi!"
+  "notEnoughCard": "Kartada {{amount}} yetmaydi!",
+  "loadDemo": "Namunaviy ma'lumot yuklash",
+  "demoConfirm": "Yana bosing: hozirgi ma'lumot o'chadi"
 }

@@ -12,6 +12,7 @@ import {
   Screen,
   SectionTitle,
 } from '../../components/ui';
+import { demoData } from '../../domain/demo';
 import { formatNumber, parseAmount } from '../../domain/money';
 import type { Direction, ForeignCurrency } from '../../domain/types';
 import { sendCurrency, useStore } from '../../store/useStore';
@@ -24,6 +25,7 @@ export default function Settings() {
   const state = useStore();
   const [armed, setArmed] = useState(false);
   const [salary, setSalary] = useState<string | null>(null);
+  const [armedDemo, setArmedDemo] = useState(false);
 
   return (
     <Screen>
@@ -89,6 +91,17 @@ export default function Settings() {
         />
       </Card>
 
+      <Button
+        icon="sparkles"
+        title={armedDemo ? t('demoConfirm') : t('loadDemo')}
+        kind="secondary"
+        onPress={() => {
+          if (!armedDemo) return setArmedDemo(true);
+          state.loadDemo(demoData(new Date(), t));
+          setSalary(null);
+          setArmedDemo(false);
+        }}
+      />
       <Button
         icon="trash-outline"
         title={armed ? t('resetConfirm') : t('reset')}

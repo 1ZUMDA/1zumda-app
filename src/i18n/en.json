@@ -160,5 +160,7 @@
   "balanceLabel": "Balance",
   "balanceHint": "Demo: you type the balance. A real app reads it from the bank.",
   "payFrom": "Pay from",
-  "notEnoughCard": "The card is {{amount}} short!"
+  "notEnoughCard": "The card is {{amount}} short!",
+  "loadDemo": "Load sample data",
+  "demoConfirm": "Tap again: current data will be replaced"
 }

@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Account, Card, Currency, Direction, ForeignCurrency, Relation, Share, Transfer, Tx } from '../domain/types';
 import { isSplit, payCycle } from '../domain/analytics';
+import type { demoData } from '../domain/demo';
 import type { Limits } from '../domain/recipient';
 import { leavingAmount } from '../domain/wallet';
 import { convert } from '../services/rates';
@@ -81,6 +82,8 @@ type State = ReturnType<typeof initial> & {
   addExpense(title: string, amount: number): void;
   removeTx(id: string): void;
   reset(): void;
+  /** Hamma ma'lumotni namunaviy ma'lumot bilan almashtiradi. */
+  loadDemo(data: ReturnType<typeof demoData>): void;
 };
 
 export const useStore = create<State>()(
@@ -182,6 +185,7 @@ export const useStore = create<State>()(
             accounts: change(s.accounts, tx?.accountId, back),
           };
         }),
+      loadDemo: (data) => set((s) => ({ ...initial(), language: s.language, onboarded: true, ...data })),
       reset: () => set((s) => ({ ...initial(), language: s.language, onboarded: s.onboarded })),
     }),
     {

@@ -1,0 +1,99 @@
+import { planAfterSpending } from './budget';
+import { quote, quoteSingle } from './quote';
+import type { Account, Card, Share, Transfer, Tx } from './types';
+
+const RUB = (value: number) => value * 100;
+const SALARY = RUB(100000);
+
+/**
+ * Taqdimot uchun namunaviy ma'lumot (Rossiyada ishlayotgan foydalanuvchi).
+ * Sanalar "now" ga nisbatan: joriy oylik davri 12 kun oldin boshlangan.
+ */
+export function demoData(now: Date, t: (key: string) => string) {
+  const daysAgo = (days: number, hour = 12) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour);
+    // Bugungi yozuvlar kelajakda bo'lib qolmasin.
+    return new Date(Math.min(d.getTime(), now.getTime()));
+  };
+  const payday = daysAgo(12).getDate();
+
+  const cards: Card[] = [
+    { id: 'demo-family', label: t('rel_family'), last4: '1111', network: 'Uzcard' },
+    { id: 'demo-parents', label: t('rel_parents'), last4: '2222', network: 'Humo' },
+    { id: 'demo-safe', label: t('kind_safe'), last4: '3333', network: 'Uzcard' },
+  ];
+  const share = (id: Share['kind'], value: number, cardId: string | null): Share => ({
+    id,
+    kind: id,
+    name: '',
+    mode: 'percent',
+    value,
+    cardId,
+  });
+  const shares = [
+    share('family', 4000, 'demo-family'),
+    share('parents', 2000, 'demo-parents'),
+    share('self', 2500, null),
+    share('safe', 0, 'demo-safe'),
+  ];
+
+  const plan = planAfterSpending(SALARY, shares, 0);
+  if (!plan.ok) throw new Error(plan.error);
+  const items = quote(plan.parts, 'RUB', 'UZS', cards);
+  const split = (id: string, date: Date): Transfer => ({
+    id,
+    date: date.toISOString(),
+    currency: 'RUB',
+    total: items.reduce((sum, i) => sum + i.amount, 0),
+    items,
+  });
+  const mother = quoteSingle('mother', '+998 ••• 45 67', RUB(3000), 'RUB', 'UZS')!;
+
+  const tx = (type: Tx['type'], days: number, amount: number, title: string): Tx => ({
+    id: `demo-${type}-${days}-${amount}`,
+    date: daysAgo(days, type === 'income' ? 9 : 18).toISOString(),
+    type,
+    amount: RUB(amount),
+    currency: 'RUB',
+    title,
+    ...(type === 'expense' ? { accountId: 'demo-main' } : {}),
+  });
+  const spend = (days: number, amount: number, preset: string) =>
+    tx('expense', days, amount, t(`preset_${preset}`));
+
+  const accounts: Account[] = [
+    { id: 'demo-main', label: 'Asosiy', last4: '4521', network: 'Mir', balance: RUB(11300) },
+  ];
+
+  return {
+    direction: 'toUZ' as const,
+    foreign: 'RUB' as const,
+    payday,
+    salary: SALARY,
+    cards,
+    accounts,
+    payFromId: 'demo-main',
+    shares,
+    limits: { mother: RUB(5000) },
+    transfers: [
+      { id: 'demo-mother', date: daysAgo(4).toISOString(), currency: 'RUB' as const, total: RUB(3000), items: [mother] },
+      split('demo-split', daysAgo(12, 10)),
+      split('demo-split-prev', daysAgo(42, 10)),
+    ],
+    txs: [
+      spend(0, 350, 'food'),
+      spend(1, 600, 'transport'),
+      spend(3, 2100, 'food'),
+      spend(6, 800, 'phone'),
+      spend(8, 1900, 'food'),
+      spend(10, 5200, 'rent'),
+      spend(11, 750, 'health'),
+      tx('income', 12, 100000, ''),
+      spend(17, 4300, 'food'),
+      spend(24, 6000, 'rent'),
+      spend(31, 3900, 'food'),
+      spend(36, 2200, 'transport'),
+      tx('income', 42, 100000, ''),
+    ],
+  };
+}
