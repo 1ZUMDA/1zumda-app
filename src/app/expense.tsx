@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AccountPicker } from '../components/AccountPicker';
 import { BudgetWarning } from '../components/BudgetWarning';
 import { AmountInput, Button, Chips, Field, Notice, Screen } from '../components/ui';
 import { dailyLimit } from '../domain/analytics';
@@ -58,6 +59,7 @@ export default function Expense() {
       {value > 0 && lack > 0 && (
         <Notice tone="error" text={t('overRemaining', { amount: formatMoney(lack, currency) })} />
       )}
+      <AccountPicker amount={value} />
       <Field label={t('expenseTitle')} value={title} onChangeText={setTitle} />
       {invalid && <Notice tone="error" text={t('badExpense')} />}
     </Screen>

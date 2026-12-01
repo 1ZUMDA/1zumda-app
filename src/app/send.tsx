@@ -23,6 +23,7 @@ import {
   shareMeta,
   useShareName,
 } from '../components/ui';
+import { AccountPicker } from '../components/AccountPicker';
 import { BudgetWarning } from '../components/BudgetWarning';
 import { cycleState, planAfterSpending } from '../domain/budget';
 import { formatMoney, formatNumber, MINOR, parseAmount } from '../domain/money';
@@ -31,6 +32,7 @@ import { groupTotal, maskCard, maskPhone, overLimits, sentByRelation } from '../
 import type { Relation, Transfer, TransferItem } from '../domain/types';
 import { bank } from '../services/bank';
 import { convert, UZS_PER_UNIT } from '../services/rates';
+import { leavingAmount } from '../domain/wallet';
 import { receiveCurrency, sendCurrency, useStore } from '../store/useStore';
 
 type Mode = 'one' | 'split';
@@ -114,7 +116,11 @@ export default function Send() {
 
   // Ogohlantiriladi, lekin yuborish mumkin.
   const plan = split ? allocation : singlePlan;
-  const warn = exceeded.length > 0 || repeat || (!!plan && plan.ok && plan.over > 0);
+  const account =
+    state.accounts.find((a) => a.id === state.payFromId) ?? state.accounts[0];
+  const leaving = leavingAmount({ items: planned });
+  const noMoney = !!account && leaving > account.balance;
+  const warn = noMoney || exceeded.length > 0 || repeat || (!!plan && plan.ok && plan.over > 0);
 
   const foreignRate = formatNumber(Math.round(UZS_PER_UNIT[state.foreign] * MINOR));
   // Tez tanlash summalari: 100 / 500 / 1000 USD ga teng, yaxlitlangan.
@@ -334,6 +340,8 @@ export default function Send() {
         onChange={(v) => !busy && setInput(v)}
       />
       <Muted center>{t('rate', { from: state.foreign, value: foreignRate, to: 'UZS' })}</Muted>
+
+      <AccountPicker amount={leaving} />
 
       {exceeded.map((e) => (
         <Notice

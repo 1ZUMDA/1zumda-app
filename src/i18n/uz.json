@@ -144,5 +144,21 @@
   "prepaidNote": "Oldin yuborilgan {{amount}} hisobga olindi.",
   "fromShare": "Bu pul shablondagi shu odamning ulushidan ayiriladi.",
   "fromOwn": "Bu pul sizning ulushingizdan ketadi.",
-  "keptOwn": "O'zingizda qoldi: {{amount}}"
+  "keptOwn": "O'zingizda qoldi: {{amount}}",
+  "myMoney": "Pullarim",
+  "onMyCards": "Kartalarimda jami",
+  "onHand": "Qo'lda qolgan (shu oylikdan)",
+  "onHandHint": "Oylik summasi kiritilmagan",
+  "inSafe": "Seyfda yig'ilgan",
+  "receivedTitle": "Oluvchi kartalarga tushgan",
+  "receivedHint": "Bu ilova orqali yuborilgan jami summa, kartaning joriy balansi emas.",
+  "noAccounts": "O'z kartangizni qo'shing: qoldig'i shu yerda ko'rinadi.",
+  "addAccount": "O'z kartamni qo'shish",
+  "myCards": "O'z kartalarim",
+  "recipientCards": "Oluvchi kartalar",
+  "accountName": "Karta nomi",
+  "balanceLabel": "Balans",
+  "balanceHint": "Demo: balansni o'zingiz kiritasiz. Haqiqiy ilovada bankdan keladi.",
+  "payFrom": "Qaysi kartamdan",
+  "notEnoughCard": "Kartada {{amount}} yetmaydi!"
 }

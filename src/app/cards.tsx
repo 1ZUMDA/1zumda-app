@@ -14,6 +14,7 @@ import {
   Notice,
   Screen,
 } from '../components/ui';
+import { MyAccounts } from '../components/MyAccounts';
 import type { Card as BankCard, CardNetwork } from '../domain/types';
 import { useStore } from '../store/useStore';
 
@@ -52,6 +53,7 @@ export default function Cards() {
 
   return (
     <Screen>
+      <MyAccounts />
       {cards.map((card) => (
         <View
           key={card.id}

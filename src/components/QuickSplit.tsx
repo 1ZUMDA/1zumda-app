@@ -6,6 +6,7 @@ import { cycleState, planAfterSpending } from '../domain/budget';
 import { formatMoney, formatNumber } from '../domain/money';
 import { missingCards, quote } from '../domain/quote';
 import { overLimits } from '../domain/recipient';
+import { leavingAmount } from '../domain/wallet';
 import { bank } from '../services/bank';
 import { receiveCurrency, sendCurrency, useStore } from '../store/useStore';
 import { BudgetWarning } from './BudgetWarning';
@@ -38,7 +39,10 @@ export function QuickSplit() {
   const lacking = allocation.ok && allocation.over > 0;
   // Shu oylik davrida taqsimlangan bo'lsa, tasodifiy takrorni oldini olamiz.
   const last = cycle.split;
+  const account =
+    state.accounts.find((a) => a.id === state.payFromId) ?? state.accounts[0];
   const blocked =
+    (!!account && leavingAmount({ items }) > account.balance) ||
     !allocation.ok ||
     items.length === 0 ||
     missingCards(items).length > 0 ||

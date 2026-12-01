@@ -3,6 +3,7 @@ import { cycleState, planAfterSpending } from './budget';
 import { dailyLimit, payCycle, periodSummary } from './analytics';
 import { parseAmount, formatNumber } from './money';
 import { missingCards, quote, quoteSingle } from './quote';
+import { leavingAmount, onHand, receivedByCard, safeTotal } from './wallet';
 import { maskCard, maskPhone, overLimits, sentByRelation } from './recipient';
 import type { Share, ShareKind, ShareMode, Transfer, Tx } from './types';
 
@@ -280,5 +281,27 @@ describe('regressions', () => {
     const jan5 = new Date(2026, 0, 5, 12);
     expect(periodSummary([], [dec], 'USD', 25, jan5).sent).toBe(600);
     expect(sentByRelation([dec], 'USD', 25, jan5)).toEqual({ family: 400, parents: 200 });
+  });
+});
+
+describe('wallet', () => {
+  const now = new Date(2026, 0, 20, 12);
+  const split = transfer(new Date(2026, 0, 10)); // family 500, self 300, safe 200
+  const received = { ...split, items: split.items.map((i) => ({ ...i, received: i.amount })) };
+
+  it('takes only what is actually sent from the card', () => {
+    expect(leavingAmount(split)).toBe(700);
+  });
+
+  it('shows money left before and after the split', () => {
+    const txs = [tx(new Date(2026, 0, 8), 100)];
+    expect(onHand(1000, txs, [], 'USD', 5, now)).toBe(900);
+    expect(onHand(0, txs, [], 'USD', 5, now)).toBeNull();
+    expect(onHand(1000, [tx(new Date(2026, 0, 12), 100)], [split], 'USD', 5, now)).toBe(200);
+  });
+
+  it('adds up the safe and each recipient', () => {
+    expect(safeTotal([received, received], 'USD')).toBe(400);
+    expect(receivedByCard([received, received], 'USD')).toMatchObject([{ total: 1000 }]);
   });
 });

@@ -3,9 +3,10 @@ import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Card, Currency, Direction, ForeignCurrency, Relation, Share, Transfer, Tx } from '../domain/types';
+import type { Account, Card, Currency, Direction, ForeignCurrency, Relation, Share, Transfer, Tx } from '../domain/types';
 import { isSplit, payCycle } from '../domain/analytics';
 import type { Limits } from '../domain/recipient';
+import { leavingAmount } from '../domain/wallet';
 import { convert } from '../services/rates';
 
 export type Language = 'uz' | 'ru' | 'en';
@@ -16,6 +17,13 @@ function deviceLanguage(): Language {
 }
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/** Tanlangan karta balansini o'zgartiradi. */
+function change(accounts: Account[], id: string | undefined, delta: number): Account[] {
+  return accounts.map((a) => (a.id === id ? { ...a, balance: a.balance + delta } : a));
+}
+const payFrom = (s: { accounts: Account[]; payFromId: string }) =>
+  (s.accounts.find((a) => a.id === s.payFromId) ?? s.accounts[0])?.id;
 
 export const sendCurrency = (s: { direction: Direction; foreign: ForeignCurrency }): Currency =>
   s.direction === 'toUZ' ? s.foreign : 'UZS';
@@ -42,6 +50,8 @@ const initial = () => ({
   foreign: 'USD' as ForeignCurrency,
   payday: new Date().getDate(),
   cards: initialCards(),
+  accounts: [] as Account[],
+  payFromId: '',
   shares: initialShares(),
   transfers: [] as Transfer[],
   txs: [] as Tx[],
@@ -58,6 +68,10 @@ type State = ReturnType<typeof initial> & {
   setSalary(salary: number): void;
   setRoute(direction: Direction, foreign: ForeignCurrency): void;
   addCard(card: Omit<Card, 'id'>): void;
+  addAccount(account: Omit<Account, 'id'>): void;
+  removeAccount(id: string): void;
+  setBalance(id: string, balance: number): void;
+  setPayFrom(id: string): void;
   removeCard(id: string): void;
   /** null: limitni olib tashlash. */
   setLimit(relation: Relation, limit: number | null): void;
@@ -89,12 +103,21 @@ export const useStore = create<State>()(
               Object.entries(s.limits).map(([key, value]) => [key, convert(value, from, to)]),
             ) as Limits,
             salary: convert(s.salary, from, to),
+            accounts: s.accounts.map((a) => ({ ...a, balance: convert(a.balance, from, to) })),
             shares: s.shares.map((share) =>
               share.mode === 'fixed' ? { ...share, value: convert(share.value, from, to) } : share,
             ),
           };
         }),
       addCard: (card) => set((s) => ({ cards: [...s.cards, { ...card, id: newId() }] })),
+      addAccount: (account) =>
+        set((s) => ({ accounts: [...s.accounts, { ...account, id: newId() }] })),
+      removeAccount: (id) => set((s) => ({ accounts: s.accounts.filter((a) => a.id !== id) })),
+      setBalance: (id, balance) =>
+        set((s) => ({
+          accounts: s.accounts.map((a) => (a.id === id ? { ...a, balance } : a)),
+        })),
+      setPayFrom: (payFromId) => set({ payFromId }),
       removeCard: (id) =>
         set((s) => ({
           cards: s.cards.filter((c) => c.id !== id),
@@ -110,12 +133,14 @@ export const useStore = create<State>()(
       setShares: (shares) => set({ shares }),
       addTransfer: (transfer, salary) =>
         set((s) => {
-          if (!salary) return { transfers: [transfer, ...s.transfers] };
+          const accounts = change(s.accounts, payFrom(s), -leavingAmount(transfer));
+          if (!salary) return { transfers: [transfer, ...s.transfers], accounts };
           const full = transfer.total + (transfer.spent ?? 0) + (transfer.prepaid ?? 0);
           // Davrdagi takroriy taqsimot (masalan, mukofot) saqlangan oylikni o'zgartirmaydi.
           const { start } = payCycle(s.payday, new Date(transfer.date));
           const repeat = s.transfers.some((t) => new Date(t.date) >= start && isSplit(t));
           return {
+            accounts,
             transfers: [transfer, ...s.transfers],
             salary: repeat ? s.salary : full,
             txs: [
@@ -133,9 +158,11 @@ export const useStore = create<State>()(
         }),
       addExpense: (title, amount) =>
         set((s) => ({
+          accounts: change(s.accounts, payFrom(s), -amount),
           txs: [
             {
               id: newId(),
+              accountId: payFrom(s),
               date: new Date().toISOString(),
               type: 'expense',
               amount,
@@ -145,7 +172,16 @@ export const useStore = create<State>()(
             ...s.txs,
           ],
         })),
-      removeTx: (id) => set((s) => ({ txs: s.txs.filter((t) => t.id !== id) })),
+      removeTx: (id) =>
+        set((s) => {
+          const tx = s.txs.find((t) => t.id === id);
+          const back =
+            tx?.type === 'expense' ? convert(tx.amount, tx.currency, sendCurrency(s)) : 0;
+          return {
+            txs: s.txs.filter((t) => t.id !== id),
+            accounts: change(s.accounts, tx?.accountId, back),
+          };
+        }),
       reset: () => set((s) => ({ ...initial(), language: s.language, onboarded: s.onboarded })),
     }),
     {

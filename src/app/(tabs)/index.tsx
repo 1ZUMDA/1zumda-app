@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDate } from '../../components/format';
+import { MoneyOverview } from '../../components/MoneyOverview';
 import { QuickSplit } from '../../components/QuickSplit';
 import {
   Card,
@@ -96,6 +97,8 @@ export default function Home() {
         <Action icon="pie-chart" label={t('templateShort')} href="/template" />
         <Action icon="card" label={t('cards')} href="/cards" />
       </View>
+
+      <MoneyOverview />
 
       <QuickSplit />
 

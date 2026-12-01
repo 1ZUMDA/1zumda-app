@@ -15,6 +15,11 @@ export interface Card {
   network: CardNetwork;
 }
 
+/** O'z kartam: pul shundan chiqadi. Balans yuborish valyutasida. */
+export interface Account extends Card {
+  balance: number;
+}
+
 /** "self" o'tkazilmaydi, "safe" qoldiqni oladi. */
 export type ShareKind = 'family' | 'parents' | 'other' | 'self' | 'safe';
 export type ShareMode = 'percent' | 'fixed';
@@ -70,4 +75,6 @@ export interface Tx {
   amount: number;
   currency: Currency;
   title: string;
+  /** Xarajat qaysi o'z kartamdan qilingan. */
+  accountId?: string;
 }

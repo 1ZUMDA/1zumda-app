@@ -144,5 +144,21 @@
   "prepaidNote": "Already sent earlier and counted: {{amount}}.",
   "fromShare": "This comes out of that person's template share.",
   "fromOwn": "This comes out of your own share.",
-  "keptOwn": "Kept by you: {{amount}}"
+  "keptOwn": "Kept by you: {{amount}}",
+  "myMoney": "My money",
+  "onMyCards": "Total on my cards",
+  "onHand": "Left from this salary",
+  "onHandHint": "Salary not set",
+  "inSafe": "Saved in the safe",
+  "receivedTitle": "Received by recipients",
+  "receivedHint": "Total sent through this app, not the card balance.",
+  "noAccounts": "Add your own card to see its balance.",
+  "addAccount": "Add my card",
+  "myCards": "My cards",
+  "recipientCards": "Recipient cards",
+  "accountName": "Card name",
+  "balanceLabel": "Balance",
+  "balanceHint": "Demo: you type the balance. A real app reads it from the bank.",
+  "payFrom": "Pay from",
+  "notEnoughCard": "The card is {{amount}} short!"
 }
