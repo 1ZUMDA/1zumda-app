@@ -1,0 +1,159 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLocales } from 'expo-localization';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { Card, Currency, Direction, ForeignCurrency, Relation, Share, Transfer, Tx } from '../domain/types';
+import { isSplit, payCycle } from '../domain/analytics';
+import type { Limits } from '../domain/recipient';
+import { convert } from '../services/rates';
+
+export type Language = 'uz' | 'ru' | 'en';
+
+function deviceLanguage(): Language {
+  const code = getLocales()[0].languageCode;
+  return code === 'ru' || code === 'en' ? code : 'uz';
+}
+
+export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+export const sendCurrency = (s: { direction: Direction; foreign: ForeignCurrency }): Currency =>
+  s.direction === 'toUZ' ? s.foreign : 'UZS';
+export const receiveCurrency = (s: { direction: Direction; foreign: ForeignCurrency }): Currency =>
+  s.direction === 'toUZ' ? 'UZS' : s.foreign;
+
+const initialShares = (): Share[] => [
+  { id: 'family', kind: 'family', name: '', mode: 'percent', value: 4000, cardId: 'demo-family' },
+  { id: 'parents', kind: 'parents', name: '', mode: 'percent', value: 2000, cardId: 'demo-parents' },
+  { id: 'self', kind: 'self', name: '', mode: 'percent', value: 2500, cardId: null },
+  { id: 'safe', kind: 'safe', name: '', mode: 'percent', value: 0, cardId: 'demo-safe' },
+];
+
+const initialCards = (): Card[] => [
+  { id: 'demo-family', label: 'Demo 1', last4: '1111', network: 'Uzcard' },
+  { id: 'demo-parents', label: 'Demo 2', last4: '2222', network: 'Humo' },
+  { id: 'demo-safe', label: 'Demo 3', last4: '3333', network: 'Uzcard' },
+];
+
+const initial = () => ({
+  onboarded: false,
+  language: deviceLanguage(),
+  direction: 'toUZ' as Direction,
+  foreign: 'USD' as ForeignCurrency,
+  payday: new Date().getDate(),
+  cards: initialCards(),
+  shares: initialShares(),
+  transfers: [] as Transfer[],
+  txs: [] as Tx[],
+  /** Har bir qabul qiluvchi uchun oylik limit, yuborish valyutasida. */
+  limits: {} as Limits,
+  /** Oxirgi taqsimlangan oylik, yuborish valyutasida. */
+  salary: 0,
+});
+
+type State = ReturnType<typeof initial> & {
+  finishOnboarding(): void;
+  setLanguage(language: Language): void;
+  setPayday(payday: number): void;
+  setSalary(salary: number): void;
+  setRoute(direction: Direction, foreign: ForeignCurrency): void;
+  addCard(card: Omit<Card, 'id'>): void;
+  removeCard(id: string): void;
+  /** null: limitni olib tashlash. */
+  setLimit(relation: Relation, limit: number | null): void;
+  setShares(shares: Share[]): void;
+  /** salary: taqsimlangan oylik daromad sifatida ham yoziladi. */
+  addTransfer(transfer: Transfer, salary: boolean): void;
+  addExpense(title: string, amount: number): void;
+  removeTx(id: string): void;
+  reset(): void;
+};
+
+export const useStore = create<State>()(
+  persist(
+    (set) => ({
+      ...initial(),
+      finishOnboarding: () => set({ onboarded: true }),
+      setLanguage: (language) => set({ language }),
+      setPayday: (payday) => set({ payday }),
+      setSalary: (salary) => set({ salary }),
+      setRoute: (direction, foreign) =>
+        set((s) => {
+          // Qat'iy summalar yuborish valyutasida, valyuta o'zgarsa qayta hisoblanadi.
+          const from = sendCurrency(s);
+          const to = sendCurrency({ direction, foreign });
+          return {
+            direction,
+            foreign,
+            limits: Object.fromEntries(
+              Object.entries(s.limits).map(([key, value]) => [key, convert(value, from, to)]),
+            ) as Limits,
+            salary: convert(s.salary, from, to),
+            shares: s.shares.map((share) =>
+              share.mode === 'fixed' ? { ...share, value: convert(share.value, from, to) } : share,
+            ),
+          };
+        }),
+      addCard: (card) => set((s) => ({ cards: [...s.cards, { ...card, id: newId() }] })),
+      removeCard: (id) =>
+        set((s) => ({
+          cards: s.cards.filter((c) => c.id !== id),
+          shares: s.shares.map((sh) => (sh.cardId === id ? { ...sh, cardId: null } : sh)),
+        })),
+      setLimit: (relation, limit) =>
+        set((s) => {
+          const limits = { ...s.limits };
+          if (limit) limits[relation] = limit;
+          else delete limits[relation];
+          return { limits };
+        }),
+      setShares: (shares) => set({ shares }),
+      addTransfer: (transfer, salary) =>
+        set((s) => {
+          if (!salary) return { transfers: [transfer, ...s.transfers] };
+          const full = transfer.total + (transfer.spent ?? 0) + (transfer.prepaid ?? 0);
+          // Davrdagi takroriy taqsimot (masalan, mukofot) saqlangan oylikni o'zgartirmaydi.
+          const { start } = payCycle(s.payday, new Date(transfer.date));
+          const repeat = s.transfers.some((t) => new Date(t.date) >= start && isSplit(t));
+          return {
+            transfers: [transfer, ...s.transfers],
+            salary: repeat ? s.salary : full,
+            txs: [
+              {
+                id: newId(),
+                date: transfer.date,
+                type: 'income' as const,
+                amount: full,
+                currency: transfer.currency,
+                title: '',
+              },
+              ...s.txs,
+            ],
+          };
+        }),
+      addExpense: (title, amount) =>
+        set((s) => ({
+          txs: [
+            {
+              id: newId(),
+              date: new Date().toISOString(),
+              type: 'expense',
+              amount,
+              currency: sendCurrency(s),
+              title,
+            },
+            ...s.txs,
+          ],
+        })),
+      removeTx: (id) => set((s) => ({ txs: s.txs.filter((t) => t.id !== id) })),
+      reset: () => set((s) => ({ ...initial(), language: s.language, onboarded: s.onboarded })),
+    }),
+    {
+      name: 'taqsim',
+      version: 2,
+      storage: createJSONStorage(() => AsyncStorage),
+      // Yangi maydonlar boshlang'ich qiymatdan to'ldiriladi.
+      migrate: (persisted) => persisted as State,
+    },
+  ),
+);

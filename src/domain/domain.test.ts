@@ -1,0 +1,284 @@
+import { allocate } from './allocation';
+import { cycleState, planAfterSpending } from './budget';
+import { dailyLimit, payCycle, periodSummary } from './analytics';
+import { parseAmount, formatNumber } from './money';
+import { missingCards, quote, quoteSingle } from './quote';
+import { maskCard, maskPhone, overLimits, sentByRelation } from './recipient';
+import type { Share, ShareKind, ShareMode, Transfer, Tx } from './types';
+
+const share = (kind: ShareKind, value = 0, mode: ShareMode = 'percent'): Share => ({
+  id: kind,
+  kind,
+  name: '',
+  mode,
+  value,
+  cardId: null,
+});
+
+const amounts = (total: number, shares: Share[]) => {
+  const result = allocate(total, shares);
+  return result.ok ? result.parts.map((p) => p.amount) : result.error;
+};
+
+describe('allocate', () => {
+  it('gives the rounding remainder to the safe so the sum is exact', () => {
+    const result = amounts(100001, [share('family', 3333), share('parents', 3333), share('safe')]);
+    expect(result).toEqual([33330, 33330, 33341]);
+  });
+
+  it('mixes fixed and percent shares', () => {
+    expect(amounts(1000, [share('family', 5000), share('self', 300, 'fixed'), share('safe')])).toEqual(
+      [500, 300, 200],
+    );
+  });
+
+  it('rejects invalid input', () => {
+    expect(amounts(0, [share('safe')])).toBe('amount');
+    expect(amounts(100, [share('family', 200, 'fixed'), share('safe')])).toBe('over');
+    expect(amounts(100, [share('family', 6000), share('self', 5000), share('safe')])).toBe(
+      'percentOver',
+    );
+    expect(amounts(100, [share('family', 5000)])).toBe('noSafe');
+  });
+});
+
+describe('quote', () => {
+  it('charges no fee on the self share and flags shares without a card', () => {
+    const result = allocate(100000, [share('family', 5000), share('self', 5000), share('safe')]);
+    if (!result.ok) throw new Error(result.error);
+    const items = quote(result.parts, 'USD', 'UZS', []);
+    expect(items.map((i) => [i.kind, i.fee, i.received, i.receiveCurrency])).toEqual([
+      ['family', 500, 49500 * 12000, 'UZS'],
+      ['self', 0, 50000, 'USD'],
+    ]);
+    expect(missingCards(items).map((i) => i.kind)).toEqual(['family']);
+  });
+});
+
+describe('quoteSingle', () => {
+  it('quotes one recipient with the fee taken out of the amount', () => {
+    expect(quoteSingle('father', '•••• 1111', 100000, 'RUB', 'UZS')).toMatchObject({
+      kind: 'parents',
+      relation: 'father',
+      fee: 1000,
+      received: 99000 * 150,
+      cardLabel: '•••• 1111',
+    });
+    expect(quoteSingle('father', '', 0, 'RUB', 'UZS')).toBeNull();
+  });
+});
+
+describe('recipient', () => {
+  it('validates and masks card and phone numbers', () => {
+    expect(maskCard('8600 1234 5678 9012')).toBe('•••• 9012');
+    expect(maskCard('8600 1234')).toBeNull();
+    expect(maskCard('8600abcd56789012')).toBeNull();
+    expect(maskPhone('+998 90 123-45-67')).toBe('+998 ••• 45 67');
+    expect(maskPhone('90 123 45 67')).toBe('+998 ••• 45 67');
+    expect(maskPhone('+7 999 123 45 67')).toBe('+799 ••• 45 67');
+    expect(maskPhone('12345')).toBeNull();
+  });
+
+  it('warns only when this month total passes the limit', () => {
+    const now = new Date(2026, 0, 10);
+    const past = [transfer(new Date(2026, 0, 5)), transfer(new Date(2025, 11, 5))];
+    // transfer(): family 500 (shu oyda bittasi).
+    expect(sentByRelation(past, 'USD', 1, now)).toEqual({ family: 500 });
+    const item = quoteSingle('family', '', 300, 'USD', 'UZS')!;
+    expect(overLimits([item], past, { family: 800 }, 'USD', 1, now)).toEqual([]);
+    expect(overLimits([item], past, { family: 700 }, 'USD', 1, now)).toEqual([
+      { relation: 'family', over: 100, limit: 700 },
+    ]);
+    expect(overLimits([item], past, {}, 'USD', 1, now)).toEqual([]);
+  });
+});
+
+describe('money', () => {
+  it('parses and formats', () => {
+    expect(parseAmount('1 000,50')).toBe(100050);
+    expect(parseAmount('-5')).toBeNull();
+    expect(parseAmount('abc')).toBeNull();
+    expect(parseAmount('')).toBeNull();
+    expect(formatNumber(123456750)).toBe('1 234 567.50');
+  });
+});
+
+const tx = (date: Date, amount: number, type: Tx['type'] = 'expense'): Tx => ({
+  id: String(Math.random()),
+  date: date.toISOString(),
+  type,
+  amount,
+  currency: 'USD',
+  title: '',
+});
+
+const transfer = (date: Date): Transfer => ({
+  id: 't',
+  date: date.toISOString(),
+  currency: 'USD',
+  total: 1000,
+  items: (['family', 'self', 'safe'] as const).map((kind, i) => ({
+    shareId: kind,
+    kind,
+    name: '',
+    cardLabel: '',
+    amount: [500, 300, 200][i],
+    fee: 0,
+    received: 0,
+    receiveCurrency: 'USD' as const,
+  })),
+});
+
+describe('analytics', () => {
+  it('handles empty data on the first day of a month', () => {
+    const summary = periodSummary([], [], 'USD', 1, new Date(2026, 0, 1));
+    expect(summary).toMatchObject({ income: 0, expense: 0, dailyAverage: 0, prevExpense: 0 });
+  });
+
+  it('keeps transfers and savings out of expenses', () => {
+    const now = new Date(2026, 0, 10, 12);
+    const summary = periodSummary(
+      [tx(new Date(2026, 0, 2), 1000), tx(new Date(2025, 11, 20), 700)],
+      [transfer(new Date(2026, 0, 5))],
+      'USD',
+      1,
+      now,
+    );
+    expect(summary).toMatchObject({
+      expense: 1000,
+      dailyAverage: 100,
+      prevExpense: 700,
+      sent: 500,
+      saved: 200,
+    });
+  });
+
+  it('finds the pay cycle, including short months', () => {
+    const cycle = payCycle(31, new Date(2026, 1, 10));
+    expect(cycle.start).toEqual(new Date(2026, 0, 31));
+    expect(cycle.next).toEqual(new Date(2026, 1, 28));
+    expect(cycle.daysLeft).toBe(18);
+  });
+
+  it('computes the daily limit from the self share', () => {
+    const now = new Date(2026, 0, 22, 12);
+    const transfers = [transfer(new Date(2026, 0, 5))];
+    const txs = [tx(new Date(2026, 0, 10), 160), tx(new Date(2026, 0, 22, 9), 4)];
+    expect(dailyLimit(txs, transfers, 'USD', 5, now)).toEqual({
+      remaining: 136,
+      today: 6,
+      daysLeft: 14,
+    });
+    expect(dailyLimit(txs, [], 'USD', 5, now)).toBeNull();
+  });
+});
+
+describe('budget after spending', () => {
+  const shares = [share('family', 4000), share('parents', 200, 'fixed'), share('self', 2000), share('safe')];
+  const run = (spent: number) => {
+    const plan = planAfterSpending(1000, shares, spent);
+    if (!plan.ok) throw new Error(plan.error);
+    return {
+      amounts: plan.parts.map((p) => p.amount),
+      covered: plan.covered,
+      over: plan.over,
+      short: plan.short.map((s) => [s.share.kind, s.missing]),
+    };
+  };
+
+  it('takes spending from the own share only', () => {
+    expect(run(150)).toEqual({ amounts: [400, 200, 50, 200], covered: 150, over: 0, short: [] });
+  });
+
+  it('never reduces what goes to others, but says who will be short', () => {
+    expect(run(500)).toEqual({
+      amounts: [400, 200, 0, 200],
+      covered: 200,
+      over: 300,
+      short: [
+        ['parents', 100],
+        ['safe', 200],
+      ],
+    });
+    expect(run(1500).short).toEqual([
+      ['family', 400],
+      ['parents', 200],
+      ['safe', 200],
+    ]);
+  });
+
+  it('counts only spending not yet covered by a split', () => {
+    const now = new Date(2026, 0, 22, 12);
+    const txs = [tx(new Date(2026, 0, 10), 160), tx(new Date(2026, 0, 2), 50)];
+    expect(cycleState(txs, [], 'USD', 5, now).spent).toBe(160);
+    expect(cycleState(txs, [transfer(new Date(2026, 0, 6))], 'USD', 5, now).split).toBeDefined();
+  });
+});
+
+// Audit paytida topilgan xatolar.
+describe('regressions', () => {
+  const shares = [share('family', 4000), share('parents', 2000), share('self', 2500), share('safe')];
+  const now = new Date(2026, 0, 20, 12);
+  const toFather = (date: Date, amount: number): Transfer => ({
+    id: 's',
+    date: date.toISOString(),
+    currency: 'USD',
+    total: amount,
+    items: [quoteSingle('father', '', amount, 'USD', 'UZS')!],
+  });
+  const splitOf = (date: Date, list: Share[], salary: number, earlier: Transfer[] = []) => {
+    const state = cycleState([], earlier, 'USD', 5, now);
+    const plan = planAfterSpending(salary, list, state.spent, state.prepaid);
+    if (!plan.ok) throw new Error(plan.error);
+    const items = quote(plan.parts, 'USD', 'UZS', []);
+    return {
+      id: 'p',
+      date: date.toISOString(),
+      currency: 'USD' as const,
+      items,
+      total: items.reduce((sum, i) => sum + i.amount, 0),
+      spent: plan.covered,
+      prepaid: plan.prepaid,
+      extra: plan.extra,
+    };
+  };
+
+  it('takes an earlier single send out of that person\'s share', () => {
+    const t = splitOf(now, shares, 1000, [toFather(new Date(2026, 0, 8), 150)]);
+    expect(t.items.map((i) => i.amount)).toEqual([400, 50, 250, 150]);
+    expect(t.total + t.spent + t.prepaid).toBe(1000);
+  });
+
+  it('takes what does not fit the share from the own share', () => {
+    const earlier = [toFather(new Date(2026, 0, 8), 300)];
+    const t = splitOf(new Date(2026, 0, 10), shares, 1000, earlier);
+    expect(t).toMatchObject({ prepaid: 200, extra: 100, spent: 100 });
+    expect(t.items.map((i) => i.amount)).toEqual([400, 150, 150]);
+    expect(dailyLimit([], [t, ...earlier], 'USD', 5, now)?.remaining).toBe(150);
+  });
+
+  it('lowers the daily limit when money is sent after the split', () => {
+    const t = splitOf(new Date(2026, 0, 10), shares, 1000);
+    const after = toFather(new Date(2026, 0, 12), 100);
+    expect(dailyLimit([], [after, t], 'USD', 5, now)?.remaining).toBe(150);
+  });
+
+  it('knows the salary was split even with a 0% own share', () => {
+    const t = splitOf(new Date(2026, 0, 10), [share('family', 5000), share('safe')], 1000);
+    expect(dailyLimit([], [t], 'USD', 5, now)).toMatchObject({ remaining: 0, today: 0 });
+  });
+
+  it('checks a father limit when the template share points to father', () => {
+    const list = [{ ...share('parents', 2000), to: 'father' as const }, share('safe')];
+    const t = splitOf(now, list, 1000);
+    expect(overLimits(t.items, [], { father: 100 }, 'USD', 5, now)).toMatchObject([{ over: 100 }]);
+    expect(overLimits(t.items, [], { parents: 100 }, 'USD', 5, now)).toMatchObject([{ over: 100 }]);
+  });
+
+  it('uses the pay period, not the calendar month', () => {
+    const dec = splitOf(new Date(2025, 11, 25), shares, 1000);
+    const jan5 = new Date(2026, 0, 5, 12);
+    expect(periodSummary([], [dec], 'USD', 25, jan5).sent).toBe(600);
+    expect(sentByRelation([dec], 'USD', 25, jan5)).toEqual({ family: 400, parents: 200 });
+  });
+});
