@@ -47,13 +47,13 @@ describe('allocate', () => {
 });
 
 describe('quote', () => {
-  it('has 0% commission, takes a 1% rate margin on money that changes currency, and flags shares without a card', () => {
+  it('has 0% commission and 0% rate margin, and flags shares without a card', () => {
     const result = allocate(100000, [share('family', 5000), share('self', 5000), share('safe')]);
     if (!result.ok) throw new Error(result.error);
     const items = quote(result.parts, 'USD', 'UZS', []);
     expect(items.map((i) => [i.kind, i.fee, i.margin, i.received, i.receiveCurrency])).toEqual([
-      // 500.00 USD x 12 000 so'm x 0,99 = 5 940 000 so'm (minimal birlikda x100)
-      ['family', 0, 500, 594000000, 'UZS'],
+      // 500.00 USD x 12 000 so'm = 6 000 000 so'm (minimal birlikda x100)
+      ['family', 0, 0, 600000000, 'UZS'],
       ['self', 0, 0, 50000, 'USD'],
     ]);
     expect(missingCards(items).map((i) => i.kind)).toEqual(['family']);
@@ -61,13 +61,13 @@ describe('quote', () => {
 });
 
 describe('quoteSingle', () => {
-  it('quotes one recipient: no fee, rate margin only', () => {
+  it('quotes one recipient at the market rate: no fee, no margin', () => {
     expect(quoteSingle('father', '•••• 1111', 100000, 'RUB', 'UZS')).toMatchObject({
       kind: 'parents',
       relation: 'father',
       fee: 0,
-      margin: 1000,
-      received: 14850000,
+      margin: 0,
+      received: 15000000,
       cardLabel: '•••• 1111',
     });
     expect(quoteSingle('father', '', 0, 'RUB', 'UZS')).toBeNull();
@@ -347,10 +347,10 @@ describe('home dues', () => {
     expect(a.due % 100).toBe(0);
   });
 
-  it('charges the card in its own currency, rounded up, with a rate margin and no fee', () => {
+  it('charges the card in its own currency, rounded up, at the market rate with no fee', () => {
     // 245 000 so'm / 12 000 = 20.416 USD -> 20.42 USD, komissiya 1% = 0.21
-    // 245 000 so'm: bozor kursida 20.42 USD, bizning kursda (11 880) 20.63 USD
-    expect(payCost(24500000, 'USD')).toEqual({ market: 2042, base: 2063, margin: 21, fee: 0, total: 2063 });
+    // 245 000 so'm = 20.42 USD (bozor kursi, marja yo'q)
+    expect(payCost(24500000, 'USD')).toEqual({ market: 2042, base: 2042, margin: 0, fee: 0, total: 2042 });
     expect(payCost(24500000, 'UZS')).toEqual({ market: 24500000, base: 24500000, margin: 0, fee: 0, total: 24500000 });
   });
 

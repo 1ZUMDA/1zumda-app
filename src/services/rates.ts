@@ -15,8 +15,8 @@ export const UZS_PER_UNIT: Record<Currency, number> = {
 /** Komissiya yo'q: 1ZUMDA o'tkazmadan komissiya olmaydi. */
 export const FEE_BASIS_POINTS = 0;
 
-/** Daromad: bozor kursidan shuncha past kurs beriladi (100 = 1%). Foydalanuvchiga ochiq ko'rsatiladi. */
-export const MARGIN_BASIS_POINTS = 100;
+/** Kurs marjasi: bozor kursidan shuncha past kurs beriladi (0 = bozor kursi bo'yicha). */
+export const MARGIN_BASIS_POINTS = 0;
 
 /** Mijoz kursi: valyuta almashganda bozor kursidan marja ayiriladi. Bir xil valyutada marja yo'q. */
 export function convertWithMargin(amount: number, from: Currency, to: Currency): number {

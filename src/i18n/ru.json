@@ -255,9 +255,9 @@
   "goalDemoCar": "Машина",
   "goalDemoTrip": "Поездка",
   "depositAmount": "Сумма",
-  "ourRate": "Комиссия 0%. Наш курс: 1 {{from}} = {{value}} UZS (на {{pct}}% ниже рынка)",
+  "ourRate": "Комиссия 0%, маржа по курсу {{pct}}%. Курс: 1 {{from}} = {{value}} UZS",
   "marginOnly": "Комиссия 0%. Маржа по курсу: {{pct}}%",
-  "commissionAndMargin": "Комиссия 0% · маржа по курсу",
+  "commissionAndMargin": "Комиссия и маржа по курсу",
   "rateMargin": "Маржа по курсу",
   "commission": "Комиссия",
   "atMarketRate": "По рыночному курсу"
