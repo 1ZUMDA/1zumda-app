@@ -26,7 +26,7 @@ export default function Analytics() {
   const { t } = useTranslation();
   const state = useStore();
   const currency = sendCurrency(state);
-  const s = periodSummary(state.txs, state.transfers, currency, state.payday, new Date());
+  const s = periodSummary(state.txs, state.transfers, currency, state.payday, new Date(), state.goals);
   const money = (value: number) => formatMoney(value, currency);
   const people = Object.entries(sentByRelation(state.transfers, currency, state.payday, new Date())) as [
     Relation,

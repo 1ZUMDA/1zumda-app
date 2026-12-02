@@ -1,6 +1,7 @@
 import { allocate } from './allocation';
 import { cycleState, planAfterSpending } from './budget';
 import { demoData } from './demo';
+import { applyMove, cardDelta, convertUp, goalProgress, monthlyNeed, monthsLeft, savedInPeriod } from './goals';
 import { allDues, dueStatus, dueTotals, mockDue, payCost, settle } from './home';
 import { dailyLimit, payCycle, periodSummary } from './analytics';
 import { parseAmount, formatNumber } from './money';
@@ -372,5 +373,65 @@ describe('home dues', () => {
     const items = allDues(homes, taxes, now);
     expect(items.map((i) => i.id)).toEqual(['t', 'u']);
     expect(dueTotals(items)).toEqual({ total: 800, overdue: 300, overdueTax: 300, soonCount: 1 });
+  });
+});
+
+describe('savings goals', () => {
+  const now = new Date(2026, 5, 15, 10);
+  const goal = (over: Partial<import('./types').Goal> = {}): import('./types').Goal => ({
+    id: 'g',
+    name: 'Mashina',
+    icon: 'car',
+    currency: 'USD',
+    target: 500000,
+    saved: 125000,
+    entries: [],
+    ...over,
+  });
+
+  it('computes progress and caps it at 100%', () => {
+    expect(goalProgress(goal())).toEqual({ pct: 25, remaining: 375000, done: false });
+    expect(goalProgress(goal({ saved: 600000 }))).toEqual({ pct: 100, remaining: 0, done: true });
+  });
+
+  it('works out the monthly amount to reach a deadline', () => {
+    const deadline = new Date(2027, 5, 15, 12).toISOString(); // 12 oy
+    expect(monthsLeft(deadline, now)).toBe(12);
+    expect(monthlyNeed(goal({ deadline }), now)).toBe(31250);
+    expect(monthlyNeed(goal(), now)).toBeNull();
+    expect(monthlyNeed(goal({ deadline: new Date(2026, 0, 1).toISOString() }), now)).toBeNull();
+    expect(monthlyNeed(goal({ saved: 500000, deadline }), now)).toBeNull();
+  });
+
+  it('adds and withdraws without going below zero', () => {
+    const entry = { id: 'e', date: now.toISOString() };
+    const added = applyMove(goal(), 5000, entry);
+    expect(added.goal.saved).toBe(130000);
+    expect(added.goal.entries[0].amount).toBe(5000);
+    const withdrawn = applyMove(goal(), -999999, entry);
+    expect(withdrawn.applied).toBe(-125000);
+    expect(withdrawn.goal.saved).toBe(0);
+    expect(applyMove(goal({ saved: 0 }), -10, entry).applied).toBe(0);
+  });
+
+  it('charges the card rounded up and returns it rounded down', () => {
+    // 100.00 USD = 1 200 000 so'm = 8000.00 RUB (150 so'm/RUB)
+    expect(convertUp(10000, 'USD', 'RUB')).toBe(800000);
+    expect(convertUp(1, 'UZS', 'USD')).toBe(1);
+    expect(cardDelta(10000, 'USD', 'RUB')).toBe(-800000);
+    expect(cardDelta(-10000, 'USD', 'RUB')).toBe(800000);
+    expect(cardDelta(500, 'USD', 'USD')).toBe(-500);
+  });
+
+  it('counts net deposits in the pay period as saved', () => {
+    const g = goal({
+      entries: [
+        { id: '1', date: new Date(2026, 5, 3).toISOString(), amount: 10000 },
+        { id: '2', date: new Date(2026, 5, 9).toISOString(), amount: -2000 },
+        { id: '3', date: new Date(2026, 4, 1).toISOString(), amount: 99999 },
+      ],
+    });
+    expect(savedInPeriod([g], 'USD', new Date(2026, 5, 1), new Date(2026, 6, 1))).toBe(8000);
+    expect(periodSummary([], [], 'USD', 1, now, [g]).saved).toBe(8000);
   });
 });

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DueAlerts } from '../../components/DueAlerts';
+import { GoalCard } from '../../components/GoalCard';
 import { formatDate } from '../../components/format';
 import { Logo } from '../../components/Logo';
 import { MoneyOverview } from '../../components/MoneyOverview';
@@ -51,7 +52,7 @@ export default function Home() {
   const currency = sendCurrency(state);
   const now = new Date();
   const limit = dailyLimit(state.txs, state.transfers, currency, state.payday, now);
-  const summary = periodSummary(state.txs, state.transfers, currency, state.payday, now);
+  const summary = periodSummary(state.txs, state.transfers, currency, state.payday, now, state.goals);
   const recent = state.txs.slice(0, 3);
   const total = state.accounts.reduce((sum, a) => sum + a.balance, 0);
 
@@ -132,6 +133,19 @@ export default function Home() {
 
       <QuickSend />
       <MoneyOverview />
+      <SectionTitle
+        title={t('goalsTitle')}
+        action={state.goals.length > 0 ? t('all') : t('addGoal')}
+        onAction={() => router.push(state.goals.length > 0 ? '/goals' : '/add-goal')}
+      />
+      {state.goals.length === 0 ? (
+        <Card>
+          <Muted>{t('noGoals')}</Muted>
+        </Card>
+      ) : (
+        state.goals.slice(0, 2).map((goal) => <GoalCard key={goal.id} goal={goal} />)
+      )}
+
       <QuickSplit />
 
       {recent.length > 0 && (

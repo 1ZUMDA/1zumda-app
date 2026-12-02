@@ -3,8 +3,9 @@ import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Account, Card, Currency, Direction, ForeignCurrency, Home, Payment, Relation, Share, Tax, Transfer, Tx } from '../domain/types';
+import type { Account, Card, Currency, Direction, ForeignCurrency, Goal, GoalIcon, Home, Payment, Relation, Share, Tax, Transfer, Tx } from '../domain/types';
 import { isSplit, payCycle } from '../domain/analytics';
+import { applyMove, cardDelta } from '../domain/goals';
 import { payCost, settle } from '../domain/home';
 import type { demoData } from '../domain/demo';
 import type { Limits } from '../domain/recipient';
@@ -64,6 +65,7 @@ const initial = () => ({
   homes: [] as Home[],
   taxes: [] as Tax[],
   payments: [] as Payment[],
+  goals: [] as Goal[],
 });
 
 type State = ReturnType<typeof initial> & {
@@ -96,6 +98,17 @@ type State = ReturnType<typeof initial> & {
     title: string;
     accountId?: string;
   }): void;
+  addGoal(goal: {
+    name: string;
+    icon: GoalIcon;
+    currency: Currency;
+    target: number;
+    deadline?: string;
+  }): void;
+  /** Omonatga qo'shish (musbat) yoki yechish (manfiy), tanlangan kartadan. */
+  goalMove(p: { id: string; amount: number; accountId?: string }): void;
+  /** Omonatni yopadi: yig'ilgan pul kartaga qaytadi. */
+  removeGoal(id: string, accountId?: string): void;
   reset(): void;
   /** Hamma ma'lumotni namunaviy ma'lumot bilan almashtiradi. */
   loadDemo(data: ReturnType<typeof demoData>): void;
@@ -231,6 +244,39 @@ export const useStore = create<State>()(
               },
               ...s.txs,
             ],
+          };
+        }),
+      addGoal: (goal) =>
+        set((s) => ({
+          goals: [...s.goals, { ...goal, id: newId(), saved: 0, entries: [] }],
+        })),
+      goalMove: ({ id, amount, accountId }) =>
+        set((s) => {
+          const goal = s.goals.find((g) => g.id === id);
+          if (!goal) return {};
+          const account = accountId ?? payFrom(s);
+          const moved = applyMove(goal, amount, {
+            id: newId(),
+            date: new Date().toISOString(),
+            accountId: account,
+          });
+          if (moved.applied === 0) return {};
+          return {
+            goals: s.goals.map((g) => (g.id === id ? moved.goal : g)),
+            accounts: change(s.accounts, account, cardDelta(moved.applied, goal.currency, sendCurrency(s))),
+          };
+        }),
+      removeGoal: (id, accountId) =>
+        set((s) => {
+          const goal = s.goals.find((g) => g.id === id);
+          if (!goal) return {};
+          return {
+            goals: s.goals.filter((g) => g.id !== id),
+            accounts: change(
+              s.accounts,
+              accountId ?? payFrom(s),
+              cardDelta(-goal.saved, goal.currency, sendCurrency(s)),
+            ),
           };
         }),
       removeTx: (id) =>

@@ -123,3 +123,26 @@ export interface Payment {
   charged: number;
   currency: Currency;
 }
+
+export type GoalIcon = 'car' | 'home' | 'airplane' | 'school' | 'gift' | 'phone' | 'wallet';
+
+export interface GoalEntry {
+  id: string;
+  date: string;
+  /** Maqsad valyutasida: musbat qo'shilgan, manfiy yechilgan. */
+  amount: number;
+  accountId?: string;
+}
+
+/** Maqsadli omonat (masalan, mashinaga 5000 USD). */
+export interface Goal {
+  id: string;
+  name: string;
+  icon: GoalIcon;
+  currency: Currency;
+  target: number;
+  saved: number;
+  /** Ixtiyoriy muddat. */
+  deadline?: string;
+  entries: GoalEntry[];
+}

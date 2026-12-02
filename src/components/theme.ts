@@ -1,4 +1,4 @@
-import type { Relation, ShareKind, TaxKind, UtilityKind } from '../domain/types';
+import type { GoalIcon, Relation, ShareKind, TaxKind, UtilityKind } from '../domain/types';
 
 export const colors = {
   bg: '#F0F4EC',
@@ -59,3 +59,13 @@ export const taxMeta = {
   vehicle: { icon: 'car', color: '#6B7C78' },
   income: { icon: 'cash', color: '#1F9D4B' },
 } as const satisfies Record<TaxKind, { icon: string; color: string }>;
+
+export const goalMeta = {
+  car: { icon: 'car-sport', color: '#2F7FD1' },
+  home: { icon: 'home', color: '#1F9D4B' },
+  airplane: { icon: 'airplane', color: '#7C6BD6' },
+  school: { icon: 'school', color: '#E5A100' },
+  gift: { icon: 'gift', color: '#DB5A7B' },
+  phone: { icon: 'phone-portrait', color: '#2F8FD6' },
+  wallet: { icon: 'wallet', color: '#E2693A' },
+} as const satisfies Record<GoalIcon, { icon: string; color: string }>;

@@ -1,6 +1,6 @@
 import { planAfterSpending } from './budget';
 import { quote, quoteSingle } from './quote';
-import type { Account, Card, Home, Share, Tax, Transfer, Tx } from './types';
+import type { Account, Card, Goal, Home, Share, Tax, Transfer, Tx } from './types';
 
 const RUB = (value: number) => value * 100;
 const SALARY = RUB(100000);
@@ -89,7 +89,40 @@ export function demoData(now: Date, t: (key: string) => string) {
     { id: `tax-vehicle-${year}`, kind: 'vehicle', period: year, due: 0, dueDate: day(60) },
   ];
 
+  const USD = 100;
+  const month = (n: number) =>
+    new Date(now.getFullYear(), now.getMonth() + n, now.getDate(), 12).toISOString();
+  const entry = (id: string, ago: number, amount: number) => ({
+    id,
+    date: daysAgo(ago, 11).toISOString(),
+    amount: amount * USD,
+    accountId: 'demo-main',
+  });
+  const goals: Goal[] = [
+    {
+      id: 'g-car',
+      name: t('goalDemoCar'),
+      icon: 'car',
+      currency: 'USD',
+      target: 5000 * USD,
+      saved: 1850 * USD,
+      deadline: month(14),
+      entries: [entry('e3', 3, 450), entry('e2', 20, 600), entry('e1', 45, 800)],
+    },
+    {
+      id: 'g-trip',
+      name: t('goalDemoTrip'),
+      icon: 'airplane',
+      currency: 'USD',
+      target: 1500 * USD,
+      saved: 420 * USD,
+      deadline: month(8),
+      entries: [entry('e4', 9, 420)],
+    },
+  ];
+
   return {
+    goals,
     homes,
     taxes,
     payments: [],

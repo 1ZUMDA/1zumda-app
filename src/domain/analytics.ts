@@ -1,5 +1,6 @@
 import { convert } from '../services/rates';
-import type { Currency, Transfer, Tx, TxType } from './types';
+import { savedInPeriod } from './goals';
+import type { Currency, Goal, Transfer, Tx, TxType } from './types';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -16,6 +17,7 @@ export function periodSummary(
   base: Currency,
   payday: number,
   now: Date,
+  goals: Goal[] = [],
 ) {
   const { start, next } = payCycle(payday, now);
   const prevStart = payCycle(payday, new Date(start.getTime() - 1)).start;
@@ -45,7 +47,7 @@ export function periodSummary(
     prevExpense: sumTx(txs, 'expense', base, within(prevStart, start)),
     dailyAverage: Math.round(expense / days),
     sent,
-    saved,
+    saved: saved + savedInPeriod(goals, base, start, next),
   };
 }
 

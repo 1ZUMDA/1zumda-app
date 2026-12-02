@@ -48,6 +48,9 @@ export default function RootLayout() {
         <Stack.Screen name="send" options={{ title: t('sendShort') }} />
         <Stack.Screen name="template" options={{ title: t('template') }} />
         <Stack.Screen name="cards" options={{ title: t('cards') }} />
+        <Stack.Screen name="goals" options={{ title: t('goalsTitle') }} />
+        <Stack.Screen name="add-goal" options={{ title: t('addGoal') }} />
+        <Stack.Screen name="goal" options={{ title: t('goalsTitle') }} />
         <Stack.Screen name="add-home" options={{ title: t('addHome') }} />
         <Stack.Screen name="pay" options={{ title: t('payTitle') }} />
         <Stack.Screen name="expense" options={{ title: t('addExpense') }} />
