@@ -105,9 +105,9 @@ export function demoData(now: Date, t: (key: string) => string) {
       icon: 'car',
       currency: 'USD',
       target: 5000 * USD,
-      saved: 1850 * USD,
+      saved: 1150 * USD,
       deadline: month(14),
-      entries: [entry('e3', 3, 450), entry('e2', 20, 600), entry('e1', 45, 800)],
+      entries: [entry('e3', 3, 50), entry('e2', 31, 500), entry('e1', 45, 600)],
     },
     {
       id: 'g-trip',
@@ -115,9 +115,9 @@ export function demoData(now: Date, t: (key: string) => string) {
       icon: 'airplane',
       currency: 'USD',
       target: 1500 * USD,
-      saved: 420 * USD,
+      saved: 220 * USD,
       deadline: month(8),
-      entries: [entry('e4', 9, 420)],
+      entries: [entry('e4', 40, 220)],
     },
   ];
 

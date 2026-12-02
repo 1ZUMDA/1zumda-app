@@ -435,3 +435,13 @@ describe('savings goals', () => {
     expect(periodSummary([], [], 'USD', 1, now, [g]).saved).toBe(8000);
   });
 });
+
+describe('demo data stays realistic', () => {
+  it('leaves money over after sending, saving and spending', () => {
+    const now = new Date(2026, 11, 2, 16);
+    const d = demoData(now, (key) => key);
+    const s = periodSummary(d.txs, d.transfers, 'RUB', d.payday, now, d.goals);
+    expect(s.income - s.expense - s.sent - s.saved).toBeGreaterThan(0);
+    expect(d.goals.every((g) => g.saved === g.entries.reduce((sum, e) => sum + e.amount, 0))).toBe(true);
+  });
+});
