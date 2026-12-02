@@ -48,6 +48,8 @@ export interface TransferItem {
   to?: Relation;
   amount: number;
   fee: number;
+  /** Kurs marjasi, yuborish valyutasida. Eski yozuvlarda yo'q. */
+  margin?: number;
   received: number;
   receiveCurrency: Currency;
 }

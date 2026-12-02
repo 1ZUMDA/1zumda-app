@@ -1,8 +1,8 @@
-import { convert, FEE_BASIS_POINTS } from '../services/rates';
+import { convertWithMargin, FEE_BASIS_POINTS, marginOf } from '../services/rates';
 import type { Allocated } from './allocation';
 import type { Card, Currency, Relation, ShareKind, TransferItem } from './types';
 
-/** Komissiya ulush ichidan olinadi. "self" o'tkazilmaydi, komissiyasiz. */
+/** Komissiya 0%. Valyuta almashganda kurs marjasi ayiriladi. "self" o'tkazilmaydi. */
 export function quote(
   parts: Allocated[],
   from: Currency,
@@ -24,7 +24,8 @@ export function quote(
         cardLabel: card ? `${card.label} •••• ${card.last4}` : '',
         amount,
         fee,
-        received: convert(amount - fee, from, receiveCurrency),
+        margin: stays ? 0 : marginOf(amount, from, receiveCurrency),
+        received: convertWithMargin(amount - fee, from, receiveCurrency),
         receiveCurrency,
       };
     });

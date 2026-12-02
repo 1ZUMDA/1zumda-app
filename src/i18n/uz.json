@@ -22,7 +22,7 @@
   "saved": "Seyfga yig'ilgan",
   "vsPrev": "O'tgan davr xarajati",
   "salary": "Oylik summasi ({{currency}})",
-  "rate": "Demo kurs: 1 {{from}} = {{value}} {{to}}",
+  "rate": "Bozor kursi: 1 {{from}} = {{value}} {{to}}",
   "fee": "Komissiya",
   "totalFee": "Jami komissiya",
   "gets": "Oladi",
@@ -254,5 +254,11 @@
   "noEntries": "Hali pul qo'shilmagan.",
   "goalDemoCar": "Mashina",
   "goalDemoTrip": "Safar",
-  "depositAmount": "Summa"
+  "depositAmount": "Summa",
+  "ourRate": "Komissiya 0%. Bizning kurs: 1 {{from}} = {{value}} UZS (bozordan {{pct}}% past)",
+  "marginOnly": "Komissiya 0%. Kurs marjasi: {{pct}}%",
+  "commissionAndMargin": "Komissiya 0% · kurs marjasi",
+  "rateMargin": "Kurs marjasi",
+  "commission": "Komissiya",
+  "atMarketRate": "Bozor kursi bo‘yicha"
 }

@@ -1,4 +1,4 @@
-import { FEE_BASIS_POINTS, UZS_PER_UNIT } from '../services/rates';
+import { FEE_BASIS_POINTS, MARGIN_BASIS_POINTS, UZS_PER_UNIT } from '../services/rates';
 import { MINOR } from './money';
 import type { Currency, Dues, Home, Tax, TaxKind, UtilityKind } from './types';
 
@@ -53,13 +53,18 @@ export function mockDue(kind: UtilityKind, account: string, now: Date): Dues {
 }
 
 /**
- * To'lov uchun yechiladigan summa yuborish valyutasida. Kommunal va soliq so'mda,
- * karta esa chet el valyutasida bo'lishi mumkin. Yuqoriga yaxlitlanadi: bank kam yechmaydi.
+ * To'lov uchun yechiladigan summa yuborish valyutasida. Kommunal va soliq so'mda, karta
+ * esa chet el valyutasida bo'lishi mumkin. Komissiya 0%: faqat kurs marjasi (ochiq ko'rsatiladi).
+ * Yuqoriga yaxlitlanadi: bank kam yechmaydi.
  */
 export function payCost(amountUzs: number, from: Currency) {
-  const base = from === 'UZS' ? amountUzs : Math.ceil(amountUzs / UZS_PER_UNIT[from]);
+  const market = from === 'UZS' ? amountUzs : Math.ceil(amountUzs / UZS_PER_UNIT[from]);
+  const base =
+    from === 'UZS'
+      ? amountUzs
+      : Math.ceil(amountUzs / ((UZS_PER_UNIT[from] * (10000 - MARGIN_BASIS_POINTS)) / 10000));
   const fee = Math.ceil((base * FEE_BASIS_POINTS) / 10000);
-  return { base, fee, total: base + fee };
+  return { market, base, margin: base - market, fee, total: base + fee };
 }
 
 export interface DueItem {

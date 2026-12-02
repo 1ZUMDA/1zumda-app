@@ -22,7 +22,7 @@
   "saved": "Saved",
   "vsPrev": "Last period's expenses",
   "salary": "Salary amount ({{currency}})",
-  "rate": "Demo rate: 1 {{from}} = {{value}} {{to}}",
+  "rate": "Market rate: 1 {{from}} = {{value}} {{to}}",
   "fee": "Fee",
   "totalFee": "Total fee",
   "gets": "Receives",
@@ -254,5 +254,11 @@
   "noEntries": "No deposits yet.",
   "goalDemoCar": "Car",
   "goalDemoTrip": "Trip",
-  "depositAmount": "Amount"
+  "depositAmount": "Amount",
+  "ourRate": "0% commission. Our rate: 1 {{from}} = {{value}} UZS ({{pct}}% below market)",
+  "marginOnly": "0% commission. Rate margin: {{pct}}%",
+  "commissionAndMargin": "0% commission · rate margin",
+  "rateMargin": "Rate margin",
+  "commission": "Commission",
+  "atMarketRate": "At market rate"
 }

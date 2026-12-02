@@ -12,8 +12,24 @@ export const UZS_PER_UNIT: Record<Currency, number> = {
   AED: 3270,
 };
 
-/** DEMO komissiya: o'tkaziladigan har bir ulushdan 1%. */
-export const FEE_BASIS_POINTS = 100;
+/** Komissiya yo'q: 1ZUMDA o'tkazmadan komissiya olmaydi. */
+export const FEE_BASIS_POINTS = 0;
+
+/** Daromad: bozor kursidan shuncha past kurs beriladi (100 = 1%). Foydalanuvchiga ochiq ko'rsatiladi. */
+export const MARGIN_BASIS_POINTS = 100;
+
+/** Mijoz kursi: valyuta almashganda bozor kursidan marja ayiriladi. Bir xil valyutada marja yo'q. */
+export function convertWithMargin(amount: number, from: Currency, to: Currency): number {
+  if (from === to) return amount;
+  return Math.floor(
+    (((amount * UZS_PER_UNIT[from]) / UZS_PER_UNIT[to]) * (10000 - MARGIN_BASIS_POINTS)) / 10000,
+  );
+}
+
+/** Marja summasi (kirish valyutasida). Valyuta almashmasa 0. */
+export function marginOf(amount: number, from: Currency, to: Currency): number {
+  return from === to ? 0 : Math.round((amount * MARGIN_BASIS_POINTS) / 10000);
+}
 
 export function convert(amount: number, from: Currency, to: Currency): number {
   if (from === to) return amount;

@@ -139,11 +139,15 @@ export default function Pay() {
 
       <Card>
         <View style={styles.line}>
-          <Muted>{t('payInCard')}</Muted>
-          <Text style={styles.lineValue}>{formatMoney(cost.base, currency)}</Text>
+          <Muted>{t('atMarketRate')}</Muted>
+          <Text style={styles.lineValue}>{formatMoney(cost.market, currency)}</Text>
         </View>
         <View style={styles.line}>
-          <Muted>{t('serviceFee')}</Muted>
+          <Muted>{t('rateMargin')}</Muted>
+          <Text style={styles.lineValue}>{formatMoney(cost.margin, currency)}</Text>
+        </View>
+        <View style={styles.line}>
+          <Muted>{t('commission')}</Muted>
           <Text style={styles.lineValue}>{formatMoney(cost.fee, currency)}</Text>
         </View>
         <View style={styles.line}>

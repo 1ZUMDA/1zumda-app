@@ -136,7 +136,7 @@ export function QuickSplit() {
         ) : (
           <>
             <Muted center>
-              {t('totalFee')}: {formatMoney(items.reduce((sum, i) => sum + i.fee, 0), from)}
+              {t('commissionAndMargin')}: {formatMoney(items.reduce((sum, i) => sum + (i.margin ?? 0), 0), from)}
             </Muted>
             {allocation.ok && allocation.prepaid + allocation.extra > 0 && (
               <Notice

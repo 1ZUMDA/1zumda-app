@@ -47,25 +47,27 @@ describe('allocate', () => {
 });
 
 describe('quote', () => {
-  it('charges no fee on the self share and flags shares without a card', () => {
+  it('has 0% commission, takes a 1% rate margin on money that changes currency, and flags shares without a card', () => {
     const result = allocate(100000, [share('family', 5000), share('self', 5000), share('safe')]);
     if (!result.ok) throw new Error(result.error);
     const items = quote(result.parts, 'USD', 'UZS', []);
-    expect(items.map((i) => [i.kind, i.fee, i.received, i.receiveCurrency])).toEqual([
-      ['family', 500, 49500 * 12000, 'UZS'],
-      ['self', 0, 50000, 'USD'],
+    expect(items.map((i) => [i.kind, i.fee, i.margin, i.received, i.receiveCurrency])).toEqual([
+      // 500.00 USD x 12 000 so'm x 0,99 = 5 940 000 so'm (minimal birlikda x100)
+      ['family', 0, 500, 594000000, 'UZS'],
+      ['self', 0, 0, 50000, 'USD'],
     ]);
     expect(missingCards(items).map((i) => i.kind)).toEqual(['family']);
   });
 });
 
 describe('quoteSingle', () => {
-  it('quotes one recipient with the fee taken out of the amount', () => {
+  it('quotes one recipient: no fee, rate margin only', () => {
     expect(quoteSingle('father', '•••• 1111', 100000, 'RUB', 'UZS')).toMatchObject({
       kind: 'parents',
       relation: 'father',
-      fee: 1000,
-      received: 99000 * 150,
+      fee: 0,
+      margin: 1000,
+      received: 14850000,
       cardLabel: '•••• 1111',
     });
     expect(quoteSingle('father', '', 0, 'RUB', 'UZS')).toBeNull();
@@ -345,10 +347,11 @@ describe('home dues', () => {
     expect(a.due % 100).toBe(0);
   });
 
-  it('charges the card in its own currency, rounded up, with the fee', () => {
+  it('charges the card in its own currency, rounded up, with a rate margin and no fee', () => {
     // 245 000 so'm / 12 000 = 20.416 USD -> 20.42 USD, komissiya 1% = 0.21
-    expect(payCost(24500000, 'USD')).toEqual({ base: 2042, fee: 21, total: 2063 });
-    expect(payCost(24500000, 'UZS')).toEqual({ base: 24500000, fee: 245000, total: 24745000 });
+    // 245 000 so'm: bozor kursida 20.42 USD, bizning kursda (11 880) 20.63 USD
+    expect(payCost(24500000, 'USD')).toEqual({ market: 2042, base: 2063, margin: 21, fee: 0, total: 2063 });
+    expect(payCost(24500000, 'UZS')).toEqual({ market: 24500000, base: 24500000, margin: 0, fee: 0, total: 24500000 });
   });
 
   it('settles a payment and never pays more than is due', () => {
