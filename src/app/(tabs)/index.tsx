@@ -89,13 +89,13 @@ export default function Home() {
         <Action icon="paper-plane" label={t('sendShort')} href="/send" />
         <Action icon="remove-circle" label={t('expense')} href="/expense" />
         <Action icon="pie-chart" label={t('templateShort')} href="/template" />
-        <Action icon="sparkles" label={t('advisorShort')} href="/advisor" />
         <Action light icon="card" label={t('cards')} href="/cards" />
       </View>
     </>
   );
 
   return (
+    <View style={{ flex: 1 }}>
     <DarkScreen top={top}>
       <DueAlerts />
 
@@ -182,6 +182,15 @@ export default function Home() {
       )}
       <Muted center>{t('demo')}</Muted>
     </DarkScreen>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('advisorTitle')}
+      onPress={() => router.push('/advisor')}
+      style={({ pressed }) => [styles.fab, pressed && { opacity: 0.8 }]}
+    >
+      <Icon name="sparkles" size={26} color={colors.accent} />
+    </Pressable>
+    </View>
   );
 }
 
@@ -201,6 +210,20 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '800', color: colors.accent },
   balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22 },
   balance: { color: colors.onDark, fontSize: 44, fontWeight: '900', letterSpacing: -1.2 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.ink,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0px 6px 16px rgba(6, 20, 12, 0.35)',
+  },
   actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
   action: { flex: 1, alignItems: 'center', gap: 8 },
   actionIcon: {
