@@ -19,16 +19,18 @@ import {
   Muted,
   Notice,
   Screen,
+  Segmented,
   ShareIcon,
   shareMeta,
   useShareName,
 } from '../components/ui';
 import { AccountPicker } from '../components/AccountPicker';
 import { BudgetWarning } from '../components/BudgetWarning';
+import { LimitControl } from '../components/LimitControl';
 import { cycleState, planAfterSpending } from '../domain/budget';
 import { formatMoney, formatNumber, MINOR, parseAmount } from '../domain/money';
 import { missingCards, quote, quoteSingle } from '../domain/quote';
-import { groupTotal, maskCard, maskPhone, overLimits, sentByRelation } from '../domain/recipient';
+import { maskCard, maskPhone, overLimits } from '../domain/recipient';
 import type { Relation, Transfer, TransferItem } from '../domain/types';
 import { bank } from '../services/bank';
 import { convert, UZS_PER_UNIT } from '../services/rates';
@@ -53,7 +55,6 @@ export default function Send() {
   const [phone, setPhone] = useState('');
   const [savedId, setSavedId] = useState('');
   const [relation, setRelation] = useState<Relation | ''>('');
-  const [limitText, setLimitText] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [input, setInput] = useState(params.amount ?? '');
   const [busy, setBusy] = useState(false);
@@ -98,10 +99,6 @@ export default function Send() {
       ? [quoteSingle(relation, '', total, from, to)].filter((i) => i !== null)
       : [];
   const exceeded = overLimits(planned, state.transfers, state.limits, from, state.payday, now);
-  const monthSent = relation
-    ? groupTotal(sentByRelation(state.transfers, from, state.payday, now), relation)
-    : 0;
-  const limit = relation ? state.limits[relation] : undefined;
 
   // Bittalab yuborishning shu davr ulushlariga ta'siri (oylik taqsimlanmagan bo'lsa).
   const item = planned[0];
@@ -220,7 +217,7 @@ export default function Send() {
         />
       }
     >
-      <Chips<Mode>
+      <Segmented<Mode>
         options={[
           { value: 'one', label: t('modeOne') },
           { value: 'split', label: t('modeSplit') },
@@ -294,33 +291,12 @@ export default function Send() {
               onChange={(r) => {
                 if (busy) return;
                 setRelation(r);
-                setLimitText(null);
               }}
             />
             {relation !== '' && (
               <>
                 <Divider />
-                <ListItem
-                  left={
-                    <IconCircle
-                      name={relationMeta[relation].icon}
-                      color={relationMeta[relation].color}
-                    />
-                  }
-                  title={t('monthSent', { name: t(`rel_${relation}`), sent: money(monthSent) })}
-                  subtitle={limit ? t('ofLimit', { limit: money(limit) }) : t('noLimitSet')}
-                />
-                <Field
-                  label={t('monthLimit', { currency: from })}
-                  value={limitText ?? (limit ? formatNumber(limit) : '')}
-                  placeholder={t('noLimitSet')}
-                  keyboardType="decimal-pad"
-                  onChangeText={(text) => {
-                    setLimitText(text);
-                    const value = text.trim() === '' ? 0 : parseAmount(text);
-                    if (value !== null) state.setLimit(relation, value);
-                  }}
-                />
+                <LimitControl key={relation} relation={relation} />
               </>
             )}
           </Card>

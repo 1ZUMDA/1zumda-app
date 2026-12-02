@@ -1,20 +1,26 @@
 import type { Relation, ShareKind } from '../domain/types';
 
 export const colors = {
-  bg: '#F3F6F5',
+  bg: '#F4F7F6',
   card: '#FFFFFF',
-  text: '#0F1F1C',
-  muted: '#6B7C78',
-  primary: '#0F766E',
-  primaryDark: '#0B3B37',
-  primarySoft: '#E3F2EF',
+  text: '#0B1F1C',
+  muted: '#728480',
+  primary: '#0E7C6F',
+  primaryDark: '#06302C',
+  primarySoft: '#E2F4F0',
+  accent: '#C8F36A',
   onDark: '#FFFFFF',
-  onDarkMuted: '#A7CFC8',
-  danger: '#C0362C',
-  dangerSoft: '#FCEBE9',
-  success: '#15803D',
-  border: '#E3EAE8',
+  onDarkMuted: '#B4DDD5',
+  danger: '#C8372D',
+  dangerSoft: '#FDEDEB',
+  success: '#138A4A',
+  border: '#E6EDEB',
 };
+
+export const gradients = {
+  hero: ['#04241F', '#0A5A4F', '#119D82'],
+  primary: ['#0B6B60', '#13A185'],
+} as const;
 
 export const shareMeta = {
   family: { icon: 'people', color: '#0F766E' },

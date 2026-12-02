@@ -7,11 +7,13 @@ import {
   Button,
   Chips,
   colors,
+  Icon,
   IconCircle,
   ListItem,
   Muted,
   type IconName,
 } from '../components/ui';
+import { Hero } from '../components/visual';
 import { useStore, type Language } from '../store/useStore';
 
 export const LANGUAGES: { value: Language; label: string }[] = [
@@ -36,9 +38,11 @@ export default function Onboarding() {
     <SafeAreaView style={styles.root}>
       <Chips options={LANGUAGES} value={language} onChange={setLanguage} />
       <View style={styles.body}>
-        <IconCircle name="paper-plane" color={colors.primary} size={88} />
-        <Text style={styles.title}>{t('welcome')}</Text>
-        <Text style={styles.text}>{t('welcomeText')}</Text>
+        <Hero style={{ paddingVertical: 32, gap: 12 }}>
+          <Icon name="paper-plane" size={44} color={colors.accent} />
+          <Text style={styles.title}>{t('welcome')}</Text>
+          <Text style={styles.text}>{t('welcomeText')}</Text>
+        </Hero>
         {FEATURES.map((f) => (
           <ListItem
             key={f.key}
@@ -62,6 +66,6 @@ export default function Onboarding() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
   body: { flex: 1, justifyContent: 'center', gap: 16 },
-  title: { fontSize: 32, fontWeight: '800', color: colors.text },
-  text: { fontSize: 16, lineHeight: 23, color: colors.muted },
+  title: { fontSize: 30, fontWeight: '800', color: colors.onDark, letterSpacing: -0.6 },
+  text: { fontSize: 15, lineHeight: 22, color: colors.onDarkMuted },
 });

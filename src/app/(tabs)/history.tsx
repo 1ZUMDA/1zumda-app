@@ -5,7 +5,6 @@ import { Alert } from 'react-native';
 import { formatDate } from '../../components/format';
 import {
   Card,
-  Chips,
   colors,
   Divider,
   Empty,
@@ -13,6 +12,7 @@ import {
   IconCircle,
   ListItem,
   Screen,
+  Segmented,
   ShareIcon,
   useShareName,
 } from '../../components/ui';
@@ -36,7 +36,7 @@ export default function History() {
 
   return (
     <Screen>
-      <Chips<Tab>
+      <Segmented<Tab>
         options={[
           { value: 'transfers', label: t('transfers') },
           { value: 'operations', label: t('operations') },

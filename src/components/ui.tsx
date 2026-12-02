@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -14,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Share, ShareKind } from '../domain/types';
-import { colors, shareMeta } from './theme';
+import { colors, gradients, shareMeta } from './theme';
 
 export { colors, shareMeta };
 
@@ -184,6 +185,14 @@ export function Button(props: {
         disabled && { opacity: 0.4 },
       ]}
     >
+      {kind === 'primary' ? (
+        <LinearGradient
+          colors={gradients.primary}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       {icon ? <Icon name={icon} color={color} /> : null}
       <Text style={[styles.buttonText, { color }]}>{title}</Text>
     </Pressable>
@@ -277,6 +286,37 @@ export function Chips<T extends string>(props: {
   );
 }
 
+/** Ikki-uch bo'limni almashtirgich (iOS uslubida). */
+export function Segmented<T extends string>(props: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.segmented}>
+      {props.options.map((o) => {
+        const active = o.value === props.value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => props.onChange(o.value)}
+            style={[styles.segment, active && styles.segmentActive]}
+          >
+            <Text
+              numberOfLines={1}
+              style={{ fontWeight: '700', color: active ? colors.text : colors.muted }}
+            >
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function Empty({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={styles.empty}>
@@ -297,10 +337,10 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8, backgroundColor: colors.bg },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 20,
-    padding: 16,
-    gap: 12,
-    boxShadow: '0px 2px 10px rgba(15, 31, 28, 0.06)',
+    borderRadius: 24,
+    padding: 18,
+    gap: 14,
+    boxShadow: '0px 6px 24px rgba(6, 48, 44, 0.07)',
   },
   sectionRow: {
     flexDirection: 'row',
@@ -309,7 +349,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 4,
   },
-  section: { fontSize: 17, fontWeight: '700', color: colors.text },
+  section: { fontSize: 18, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   link: { fontSize: 14, fontWeight: '600', color: colors.primary },
   muted: { fontSize: 13, color: colors.muted },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12 },
@@ -329,12 +369,13 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     gap: 8,
-    minHeight: 54,
-    borderRadius: 16,
+    minHeight: 56,
+    borderRadius: 18,
     backgroundColor: colors.primary,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   buttonText: { fontWeight: '700', fontSize: 16 },
   iconButton: {
@@ -372,10 +413,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  segmented: {
+    flexDirection: 'row',
+    padding: 4,
+    gap: 4,
+    borderRadius: 18,
+    backgroundColor: colors.border,
+  },
+  segment: { flex: 1, minHeight: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  segmentActive: {
+    backgroundColor: colors.card,
+    boxShadow: '0px 2px 8px rgba(6, 48, 44, 0.12)',
+  },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 32, paddingHorizontal: 24 },
 });

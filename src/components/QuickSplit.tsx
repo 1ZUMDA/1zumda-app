@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text } from 'react-native';
 
+import { allocate, FULL_PERCENT } from '../domain/allocation';
 import { cycleState, planAfterSpending } from '../domain/budget';
 import { formatMoney, formatNumber } from '../domain/money';
 import { missingCards, quote } from '../domain/quote';
@@ -11,7 +13,8 @@ import { bank } from '../services/bank';
 import { receiveCurrency, sendCurrency, useStore } from '../store/useStore';
 import { BudgetWarning } from './BudgetWarning';
 import { formatDate } from './format';
-import { Button, Card, ListItem, Muted, Notice, SectionTitle, ShareIcon, useShareName } from './ui';
+import { Donut } from './visual';
+import { Button, Card, colors, ListItem, Muted, Notice, SectionTitle, ShareIcon, shareMeta, useShareName } from './ui';
 
 const openSplit = (amount = 0) =>
   router.push({
@@ -73,14 +76,53 @@ export function QuickSplit() {
     }
   }
 
+  // Taqsimlashga tayyor bo'lsa haqiqatda ketadigan summalar, aks holda shablon.
+  const ready = state.salary > 0 && !last && allocation.ok;
+  const template = allocate(
+    state.salary || FULL_PERCENT,
+    state.salary ? state.shares : state.shares.map((s) => (s.mode === 'fixed' ? { ...s, value: 0 } : s)),
+  );
+  const shown = ready ? allocation.parts : template.ok ? template.parts : [];
+  const amountOf = (id: string) => shown.find((p) => p.share.id === id)?.amount ?? 0;
+
+  const rule = (share: (typeof state.shares)[number]) =>
+    share.kind === 'safe'
+      ? t('rest')
+      : share.mode === 'percent'
+        ? `${formatNumber(share.value)}%`
+        : t('fixedShort');
+  const cardOf = (id: string) => items.find((i) => i.shareId === id)?.cardLabel;
+
   return (
     <>
       <SectionTitle
         title={t('oneTap')}
-        action={state.salary > 0 ? t('otherAmount') : undefined}
-        onAction={() => openSplit()}
+        action={t('edit')}
+        onAction={() => router.push('/template')}
       />
       <Card>
+        <Donut parts={shown.map((p) => ({ color: shareMeta[p.share.kind].color, value: p.amount }))}>
+          <Muted>{t('salaryTx')}</Muted>
+          <Text style={styles.salary} numberOfLines={1} adjustsFontSizeToFit>
+            {state.salary ? formatNumber(state.salary) : '—'}
+          </Text>
+          <Muted>{from}</Muted>
+        </Donut>
+
+        {state.shares.map((share) => (
+          <ListItem
+            key={share.id}
+            left={<ShareIcon kind={share.kind} size={36} />}
+            title={shareName(share)}
+            subtitle={
+              ready && share.kind !== 'self' && cardOf(share.id)
+                ? `${rule(share)} · ${cardOf(share.id)}`
+                : rule(share)
+            }
+            value={state.salary ? formatMoney(amountOf(share.id), from) : undefined}
+          />
+        ))}
+
         {state.salary === 0 ? (
           <>
             <Muted>{t('oneTapFirst')}</Muted>
@@ -93,24 +135,9 @@ export function QuickSplit() {
           </>
         ) : (
           <>
-            {items.map((item) => (
-              <ListItem
-                key={item.shareId}
-                left={<ShareIcon kind={item.kind} size={32} />}
-                title={shareName(item)}
-                subtitle={item.kind === 'self' ? t('stays') : item.cardLabel || t('noCard')}
-                value={formatMoney(item.amount, from)}
-              />
-            ))}
-            {items.length > 0 && (
-              <Muted>
-                {t('totalFee')}:{' '}
-                {formatMoney(
-                  items.reduce((sum, i) => sum + i.fee, 0),
-                  from,
-                )}
-              </Muted>
-            )}
+            <Muted center>
+              {t('totalFee')}: {formatMoney(items.reduce((sum, i) => sum + i.fee, 0), from)}
+            </Muted>
             {allocation.ok && allocation.prepaid + allocation.extra > 0 && (
               <Notice
                 text={t('prepaidNote', {
@@ -118,12 +145,16 @@ export function QuickSplit() {
                 })}
               />
             )}
-            {state.salary > 0 && <BudgetWarning plan={allocation} currency={from} />}
+            <BudgetWarning plan={allocation} currency={from} />
             {failed && <Notice tone="error" text={t('failed')} />}
             {blocked ? (
               <>
                 <Notice tone="error" text={t('checkFirst')} />
-                <Button title={t('check')} kind="secondary" onPress={() => openSplit(state.salary)} />
+                <Button
+                  title={t('check')}
+                  kind="secondary"
+                  onPress={() => openSplit(state.salary)}
+                />
               </>
             ) : (
               <Button
@@ -139,9 +170,14 @@ export function QuickSplit() {
                 onPress={send}
               />
             )}
+            <Button title={t('otherAmount')} kind="secondary" onPress={() => openSplit()} />
           </>
         )}
       </Card>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  salary: { fontSize: 24, fontWeight: '900', color: colors.text, maxWidth: 120 },
+});

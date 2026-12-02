@@ -8,7 +8,6 @@ import {
   Card,
   Chips,
   colors,
-  DistributionBar,
   Divider,
   Field,
   IconButton,
@@ -20,6 +19,7 @@ import {
   shareMeta,
   useShareName,
 } from '../components/ui';
+import { Donut } from '../components/visual';
 import { allocate, FULL_PERCENT } from '../domain/allocation';
 import { formatMoney, formatNumber, parseAmount } from '../domain/money';
 import type { Relation, Share, ShareMode } from '../domain/types';
@@ -124,18 +124,17 @@ export default function Template() {
         />
       </Card>
       <Card>
-        <View style={styles.totalRow}>
-          <Muted>{t('allocated')}</Muted>
-          <Text style={[styles.total, over && { color: colors.danger }]}>
-            {formatNumber(percent)}%
-          </Text>
-        </View>
-        <DistributionBar
+        <Donut
           parts={drafts.map((d) => ({
             color: shareMeta[d.kind].color,
             value: d.kind === 'safe' ? rest : d.mode === 'percent' ? (valueOf(d) ?? 0) : 0,
           }))}
-        />
+        >
+          <Text style={[styles.total, over && { color: colors.danger }]}>
+            {formatNumber(percent)}%
+          </Text>
+          <Muted>{t('allocated')}</Muted>
+        </Donut>
         <Muted>{t('restToSafe', { value: formatNumber(rest) })}</Muted>
       </Card>
       {over && <Notice tone="error" text={t('err_percentOver')} />}
@@ -255,8 +254,7 @@ export default function Template() {
 }
 
 const styles = StyleSheet.create({
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  total: { fontSize: 26, fontWeight: '800', color: colors.text },
+  total: { fontSize: 28, fontWeight: '800', color: colors.text },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   track: {
     flex: 1,

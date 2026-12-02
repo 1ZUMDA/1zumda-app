@@ -116,8 +116,6 @@
   "badRecipient": "Raqam to'liq emas. Karta: 16 ta raqam. Telefon: kamida 9 ta raqam.",
   "numberHint": "To'liq raqam saqlanmaydi, tarixda faqat oxirgi raqamlar qoladi.",
   "monthSent": "Shu davrda {{name}}: {{sent}}",
-  "monthLimit": "Davr limiti ({{currency}})",
-  "noLimitSet": "Bo'sh qoldirsangiz, limit yo'q",
   "overLimit": "{{name}}: davr limiti {{limit}}, {{over}} ga oshib ketadi.",
   "sendAnyway": "Baribir yuborish",
   "byPerson": "Kimga qancha (shu davr)",
@@ -162,5 +160,11 @@
   "payFrom": "Qaysi kartamdan",
   "notEnoughCard": "Kartada {{amount}} yetmaydi!",
   "loadDemo": "Namunaviy ma'lumot yuklash",
-  "demoConfirm": "Yana bosing: hozirgi ma'lumot o'chadi"
+  "demoConfirm": "Yana bosing: hozirgi ma'lumot o'chadi",
+  "hello": "Assalomu alaykum",
+  "appName": "Taqsim",
+  "recipientsShort": "Kimga tushdi",
+  "setLimit": "Limit qo'yish (ixtiyoriy)",
+  "changeLimit": "Limitni o'zgartirish",
+  "limitLabel": "Shu odamga oyiga ko'pi bilan"
 }

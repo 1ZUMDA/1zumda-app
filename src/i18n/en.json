@@ -116,8 +116,6 @@
   "badRecipient": "Incomplete number. Card: 16 digits. Phone: at least 9 digits.",
   "numberHint": "The full number is not stored; history keeps the last digits only.",
   "monthSent": "This period, {{name}}: {{sent}}",
-  "monthLimit": "Limit per pay period ({{currency}})",
-  "noLimitSet": "Leave empty for no limit",
   "overLimit": "{{name}}: period limit {{limit}} will be exceeded by {{over}}.",
   "sendAnyway": "Send anyway",
   "byPerson": "Who got how much (this period)",
@@ -162,5 +160,11 @@
   "payFrom": "Pay from",
   "notEnoughCard": "The card is {{amount}} short!",
   "loadDemo": "Load sample data",
-  "demoConfirm": "Tap again: current data will be replaced"
+  "demoConfirm": "Tap again: current data will be replaced",
+  "hello": "Hello",
+  "appName": "Taqsim",
+  "recipientsShort": "Recipients",
+  "setLimit": "Set a limit (optional)",
+  "changeLimit": "Change limit",
+  "limitLabel": "Monthly maximum for this person"
 }

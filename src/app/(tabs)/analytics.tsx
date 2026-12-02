@@ -6,7 +6,6 @@ import {
   Button,
   Card,
   colors,
-  DistributionBar,
   IconCircle,
   ListItem,
   Muted,
@@ -16,6 +15,7 @@ import {
   type IconName,
 } from '../../components/ui';
 import { relationMeta } from '../../components/theme';
+import { Donut } from '../../components/visual';
 import { periodSummary } from '../../domain/analytics';
 import { sentByRelation } from '../../domain/recipient';
 import { formatMoney } from '../../domain/money';
@@ -44,13 +44,17 @@ export default function Analytics() {
   return (
     <Screen footer={<Button icon="add" title={t('addExpense')} onPress={() => router.push('/expense')} />}>
       <Card>
-        <Muted>
-          {t('thisMonth')} · {t('income')}
-        </Muted>
-        <Text style={styles.big}>{money(s.income)}</Text>
-        <DistributionBar
+        <Muted center>{t('thisMonth')}</Muted>
+        <Donut
+          size={200}
+          stroke={22}
           parts={flows.map((f) => ({ color: f.color, value: Math.max(0, f.value) }))}
-        />
+        >
+          <Muted>{t('income')}</Muted>
+          <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>
+            {money(s.income)}
+          </Text>
+        </Donut>
         {flows
           .filter((f) => s.income > 0 || f.value >= 0)
           .map((f) => (
@@ -107,7 +111,7 @@ export default function Analytics() {
 }
 
 const styles = StyleSheet.create({
-  big: { fontSize: 32, fontWeight: '800', color: colors.text },
+  big: { fontSize: 22, fontWeight: '800', color: colors.text, maxWidth: 140 },
   tiles: { flexDirection: 'row', gap: 12 },
   tile: { flex: 1, justifyContent: 'space-between' },
   stat: { fontSize: 20, fontWeight: '800', color: colors.text },
