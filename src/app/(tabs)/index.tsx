@@ -1,11 +1,16 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DueAlerts } from '../../components/DueAlerts';
 import { formatDate } from '../../components/format';
+import { Logo } from '../../components/Logo';
 import { MoneyOverview } from '../../components/MoneyOverview';
+import { QuickSend } from '../../components/QuickSend';
 import { QuickSplit } from '../../components/QuickSplit';
+import { gradients } from '../../components/theme';
 import {
   Card,
   colors,
@@ -14,24 +19,23 @@ import {
   IconCircle,
   ListItem,
   Muted,
-  Screen,
   SectionTitle,
   type IconName,
 } from '../../components/ui';
-import { Hero } from '../../components/visual';
+import { DarkScreen } from '../../components/visual';
 import { dailyLimit, periodSummary } from '../../domain/analytics';
 import { formatMoney } from '../../domain/money';
 import { sendCurrency, useStore } from '../../store/useStore';
 
-function Action(props: { icon: IconName; label: string; href: Href; main?: boolean }) {
+function Action(props: { icon: IconName; label: string; href: Href; light?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push(props.href)}
       style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
     >
-      <View style={[styles.actionIcon, props.main && { backgroundColor: colors.accent }]}>
-        <Icon name={props.icon} size={23} color={props.main ? colors.primaryDark : colors.onDark} />
+      <View style={[styles.actionIcon, props.light && { backgroundColor: colors.onDark }]}>
+        <Icon name={props.icon} size={24} color={props.light ? colors.ink : colors.accent} />
       </View>
       <Text style={styles.actionLabel} numberOfLines={1}>
         {props.label}
@@ -42,67 +46,92 @@ function Action(props: { icon: IconName; label: string; href: Href; main?: boole
 
 export default function Home() {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const state = useStore();
+  const [hidden, setHidden] = useState(false);
   const currency = sendCurrency(state);
   const now = new Date();
   const limit = dailyLimit(state.txs, state.transfers, currency, state.payday, now);
   const summary = periodSummary(state.txs, state.transfers, currency, state.payday, now);
   const recent = state.txs.slice(0, 3);
+  const total = state.accounts.reduce((sum, a) => sum + a.balance, 0);
 
-  return (
-    <Screen>
-      <View style={[styles.header, { paddingTop: insets.top }]}>
+  const top = (
+    <>
+      <View style={styles.header}>
+        <Logo size={46} />
         <View style={{ flex: 1 }}>
-          <Muted>{t('hello')} 👋</Muted>
+          <Text style={styles.hello}>{t('hello')} 👋</Text>
           <Text style={styles.brand}>{t('appName')}</Text>
         </View>
         <View style={styles.badge}>
-          <Icon name="flask" size={14} color={colors.primary} />
+          <Icon name="flask" size={14} color={colors.accent} />
           <Text style={styles.badgeText}>DEMO</Text>
         </View>
       </View>
 
-      <Hero>
-        <Text style={styles.heroLabel}>{t('todayLimit')}</Text>
-        <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
-          {limit ? formatMoney(limit.today, currency) : '—'}
-        </Text>
-        <Text style={styles.heroLabel}>
-          {limit
-            ? t('untilPayday', {
-                days: limit.daysLeft,
-                amount: formatMoney(limit.remaining, currency),
-              })
-            : t('noLimit')}
-        </Text>
-        {limit && limit.today === 0 && <Text style={styles.heroWarn}>{t('limitUsed')}</Text>}
+      <View style={styles.balanceRow}>
+        <Text style={styles.hello}>{t('totalBalance')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="hide balance"
+          hitSlop={10}
+          onPress={() => setHidden((h) => !h)}
+        >
+          <Icon name={hidden ? 'eye-off' : 'eye'} size={20} color={colors.onDarkMuted} />
+        </Pressable>
+      </View>
+      <Text style={[styles.balance, total < 0 && !hidden && { color: '#FF9C92' }]} numberOfLines={1} adjustsFontSizeToFit>
+        {state.accounts.length === 0 ? '—' : hidden ? '••••••' : formatMoney(total, currency)}
+      </Text>
 
-        <View style={styles.heroStats}>
-          <View style={styles.stat}>
-            <Text style={styles.statLabel}>{t('dailyAverage')}</Text>
-            <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(summary.dailyAverage, currency)}
-            </Text>
-          </View>
-          <View style={styles.stat}>
-            <Text style={styles.statLabel}>{t('monthExpense')}</Text>
-            <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(summary.expense, currency)}
-            </Text>
+      <View style={styles.actions}>
+        <Action icon="paper-plane" label={t('sendShort')} href="/send" />
+        <Action icon="remove-circle" label={t('expense')} href="/expense" />
+        <Action icon="pie-chart" label={t('templateShort')} href="/template" />
+        <Action light icon="card" label={t('cards')} href="/cards" />
+      </View>
+    </>
+  );
+
+  return (
+    <DarkScreen top={top}>
+      <DueAlerts />
+
+      <LinearGradient
+        colors={gradients.lime}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.limitCard}
+      >
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.limitTitle}>{t('todayLimit')}</Text>
+          <Text style={styles.limitValue} numberOfLines={1} adjustsFontSizeToFit>
+            {limit ? formatMoney(limit.today, currency) : '—'}
+          </Text>
+          <Text style={styles.limitSub}>
+            {limit
+              ? t('untilPayday', {
+                  days: limit.daysLeft,
+                  amount: formatMoney(limit.remaining, currency),
+                })
+              : t('noLimit')}
+          </Text>
+          {limit && limit.today === 0 && <Text style={styles.limitWarn}>{t('limitUsed')}</Text>}
+          <View style={styles.pills}>
+            <View style={styles.pill}>
+              <Text style={styles.pillText} numberOfLines={1}>
+                {t('dailyAverage')}: {formatMoney(summary.dailyAverage, currency)}
+              </Text>
+            </View>
           </View>
         </View>
-
-        <View style={styles.actions}>
-          <Action main icon="paper-plane" label={t('sendShort')} href="/send" />
-          <Action icon="remove-circle" label={t('expense')} href="/expense" />
-          <Action icon="pie-chart" label={t('templateShort')} href="/template" />
-          <Action icon="card" label={t('cards')} href="/cards" />
+        <View style={styles.limitIcon}>
+          <Icon name="wallet" size={34} color={colors.accent} />
         </View>
-      </Hero>
+      </LinearGradient>
 
+      <QuickSend />
       <MoneyOverview />
-
       <QuickSplit />
 
       {recent.length > 0 && (
@@ -137,13 +166,14 @@ export default function Home() {
         </>
       )}
       <Muted center>{t('demo')}</Muted>
-    </Screen>
+    </DarkScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4 },
-  brand: { fontSize: 28, fontWeight: '900', color: colors.text, letterSpacing: -0.8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  hello: { color: colors.onDarkMuted, fontSize: 13 },
+  brand: { color: colors.onDark, fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -151,25 +181,38 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: '#FFFFFF1A',
   },
-  badgeText: { fontSize: 11, fontWeight: '800', color: colors.primary },
-  heroLabel: { color: colors.onDarkMuted, fontSize: 13 },
-  heroValue: { color: colors.onDark, fontSize: 44, fontWeight: '900', letterSpacing: -1.2 },
-  heroWarn: { color: '#FFD0AE', fontSize: 13, fontWeight: '700' },
-  heroStats: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  stat: { flex: 1, borderRadius: 16, padding: 12, backgroundColor: '#FFFFFF14' },
-  statLabel: { color: colors.onDarkMuted, fontSize: 11 },
-  statValue: { color: colors.onDark, fontSize: 17, fontWeight: '800', marginTop: 3 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  action: { flex: 1, alignItems: 'center', gap: 7 },
+  badgeText: { fontSize: 11, fontWeight: '800', color: colors.accent },
+  balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22 },
+  balance: { color: colors.onDark, fontSize: 44, fontWeight: '900', letterSpacing: -1.2 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  action: { flex: 1, alignItems: 'center', gap: 8 },
   actionIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF1F',
+    width: '100%',
+    height: 62,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF14',
+    borderWidth: 1,
+    borderColor: '#FFFFFF1F',
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionLabel: { color: colors.onDark, fontSize: 11, fontWeight: '700' },
+  limitCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 28, padding: 18 },
+  limitTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  limitValue: { color: colors.ink, fontSize: 34, fontWeight: '900', letterSpacing: -0.8 },
+  limitSub: { color: '#1E3A24', fontSize: 12 },
+  limitWarn: { color: '#8A1F15', fontSize: 12, fontWeight: '800' },
+  pills: { flexDirection: 'row', marginTop: 8 },
+  pill: { backgroundColor: colors.ink, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
+  pillText: { color: colors.accent, fontSize: 12, fontWeight: '800' },
+  limitIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

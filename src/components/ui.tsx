@@ -88,15 +88,28 @@ export function Muted({ children, center }: { children: ReactNode; center?: bool
   return <Text style={[styles.muted, center && { textAlign: 'center' }]}>{children}</Text>;
 }
 
-export function Notice({ text, tone = 'info' }: { text: string; tone?: 'info' | 'error' }) {
+export function Notice({
+  text,
+  tone = 'info',
+}: {
+  text: string;
+  tone?: 'info' | 'error' | 'warn';
+}) {
   const error = tone === 'error';
-  const color = error ? colors.danger : colors.primary;
+  const warn = tone === 'warn';
+  const color = error ? colors.danger : warn ? colors.warn : colors.primary;
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.notice, { backgroundColor: error ? colors.dangerSoft : colors.primarySoft }]}
+      style={[
+        styles.notice,
+        { backgroundColor: error ? colors.dangerSoft : warn ? colors.warnSoft : colors.primarySoft },
+      ]}
     >
-      <Icon name={error ? 'alert-circle' : 'information-circle'} color={color} />
+      <Icon
+        name={error ? 'alert-circle' : warn ? 'warning' : 'information-circle'}
+        color={color}
+      />
       <Text style={{ flex: 1, color, fontSize: 13 }}>{text}</Text>
     </View>
   );
@@ -170,7 +183,7 @@ export function Button(props: {
 }) {
   const { title, onPress, kind = 'primary', icon, disabled } = props;
   const color =
-    kind === 'primary' ? colors.onDark : kind === 'danger' ? colors.danger : colors.primary;
+    kind === 'primary' ? colors.ink : kind === 'danger' ? colors.danger : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -306,13 +319,34 @@ export function Segmented<T extends string>(props: {
           >
             <Text
               numberOfLines={1}
-              style={{ fontWeight: '700', color: active ? colors.text : colors.muted }}
+              style={{ fontWeight: '700', color: active ? colors.onDark : colors.muted }}
             >
               {o.label}
             </Text>
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** To'lov holati belgisi: yashil, sariq yoki qizil. */
+export function StatusPill({
+  tone,
+  text,
+}: {
+  tone: 'ok' | 'soon' | 'overdue' | 'paid';
+  text: string;
+}) {
+  const palette = {
+    paid: [colors.primarySoft, colors.success],
+    ok: [colors.border, colors.muted],
+    soon: [colors.warnSoft, colors.warn],
+    overdue: [colors.dangerSoft, colors.danger],
+  }[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: palette[0] }]}>
+      <Text style={{ color: palette[1], fontSize: 12, fontWeight: '800' }}>{text}</Text>
     </View>
   );
 }
@@ -340,7 +374,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 18,
     gap: 14,
-    boxShadow: '0px 6px 24px rgba(6, 48, 44, 0.07)',
+    boxShadow: '0px 6px 24px rgba(7, 18, 11, 0.07)',
   },
   sectionRow: {
     flexDirection: 'row',
@@ -370,8 +404,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     minHeight: 56,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -417,18 +451,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   segmented: {
     flexDirection: 'row',
     padding: 4,
     gap: 4,
-    borderRadius: 18,
-    backgroundColor: colors.border,
-  },
-  segment: { flex: 1, minHeight: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  segmentActive: {
+    borderRadius: 999,
     backgroundColor: colors.card,
-    boxShadow: '0px 2px 8px rgba(6, 48, 44, 0.12)',
   },
+  segment: { flex: 1, minHeight: 42, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  segmentActive: { backgroundColor: colors.ink },
+  pill: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999 },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 32, paddingHorizontal: 24 },
 });

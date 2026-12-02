@@ -77,4 +77,49 @@ export interface Tx {
   title: string;
   /** Xarajat qaysi o'z kartamdan qilingan. */
   accountId?: string;
+  /** Kommunal yoki soliq to'lovi: tarixdan o'chirib bo'lmaydi. */
+  bill?: boolean;
+}
+
+export type UtilityKind = 'electricity' | 'gas' | 'water' | 'trash' | 'heating' | 'internet';
+export type TaxKind = 'land' | 'property' | 'vehicle' | 'income';
+
+/** To'lanishi kerak summa (so'mda, minimal birlikda) va oxirgi muddat. */
+export interface Dues {
+  due: number;
+  dueDate: string;
+}
+
+export interface Utility extends Dues {
+  id: string;
+  kind: UtilityKind;
+  /** Litsevoy hisob raqami. */
+  account: string;
+}
+
+export interface Home {
+  id: string;
+  name: string;
+  address: string;
+  utilities: Utility[];
+}
+
+export interface Tax extends Dues {
+  id: string;
+  kind: TaxKind;
+  period: string;
+}
+
+export interface Payment {
+  id: string;
+  date: string;
+  kind: 'utility' | 'tax';
+  targetId: string;
+  /** Nomi to'lov paytidagi tilda saqlanadi. */
+  title: string;
+  /** So'mda. */
+  amount: number;
+  /** Yuborish valyutasida, xizmat haqi bilan. */
+  charged: number;
+  currency: Currency;
 }

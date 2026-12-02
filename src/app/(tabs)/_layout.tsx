@@ -12,15 +12,20 @@ const icon = (name: IconName, outline: IconName) =>
     return (
       <View
         style={{
-          width: 52,
-          height: 30,
-          borderRadius: 15,
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          marginTop: -4,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: focused ? colors.primarySoft : 'transparent',
+          backgroundColor: focused ? colors.ink : 'transparent',
         }}
       >
-        <Icon name={focused ? name : outline} size={21} color={color as string} />
+        <Icon
+          name={focused ? name : outline}
+          size={21}
+          color={focused ? colors.accent : (color as string)}
+        />
       </View>
     );
   };
@@ -35,16 +40,18 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           borderTopWidth: 0,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
           backgroundColor: colors.card,
           height: 68 + insets.bottom,
           paddingTop: 8,
           boxShadow: '0px -4px 20px rgba(6, 48, 44, 0.08)',
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '800' },
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.bg },
         headerTitleStyle: { fontWeight: '800', fontSize: 22, color: colors.text },
@@ -53,6 +60,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{ title: t('home'), headerShown: false, tabBarIcon: icon('home', 'home-outline') }}
+      />
+      <Tabs.Screen
+        name="uyim"
+        options={{
+          title: t('uyim'),
+          headerShown: false,
+          tabBarIcon: icon('business', 'business-outline'),
+        }}
       />
       <Tabs.Screen
         name="analytics"

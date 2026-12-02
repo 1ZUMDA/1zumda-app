@@ -3,8 +3,9 @@ import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Account, Card, Currency, Direction, ForeignCurrency, Relation, Share, Transfer, Tx } from '../domain/types';
+import type { Account, Card, Currency, Direction, ForeignCurrency, Home, Payment, Relation, Share, Tax, Transfer, Tx } from '../domain/types';
 import { isSplit, payCycle } from '../domain/analytics';
+import { payCost, settle } from '../domain/home';
 import type { demoData } from '../domain/demo';
 import type { Limits } from '../domain/recipient';
 import { leavingAmount } from '../domain/wallet';
@@ -60,6 +61,9 @@ const initial = () => ({
   limits: {} as Limits,
   /** Oxirgi taqsimlangan oylik, yuborish valyutasida. */
   salary: 0,
+  homes: [] as Home[],
+  taxes: [] as Tax[],
+  payments: [] as Payment[],
 });
 
 type State = ReturnType<typeof initial> & {
@@ -81,6 +85,17 @@ type State = ReturnType<typeof initial> & {
   addTransfer(transfer: Transfer, salary: boolean): void;
   addExpense(title: string, amount: number): void;
   removeTx(id: string): void;
+  addHome(home: Omit<Home, 'id'>): void;
+  removeHome(id: string): void;
+  setTaxes(taxes: Tax[]): void;
+  /** Kommunal yoki soliq to'lovi: qarz kamayadi, tanlangan kartadan yechiladi. */
+  payDue(p: {
+    kind: 'utility' | 'tax';
+    id: string;
+    amount: number;
+    title: string;
+    accountId?: string;
+  }): void;
   reset(): void;
   /** Hamma ma'lumotni namunaviy ma'lumot bilan almashtiradi. */
   loadDemo(data: ReturnType<typeof demoData>): void;
@@ -175,6 +190,49 @@ export const useStore = create<State>()(
             ...s.txs,
           ],
         })),
+      addHome: (home) => set((s) => ({ homes: [...s.homes, { ...home, id: newId() }] })),
+      removeHome: (id) => set((s) => ({ homes: s.homes.filter((h) => h.id !== id) })),
+      setTaxes: (taxes) => set({ taxes }),
+      payDue: ({ kind, id, amount, title, accountId }) =>
+        set((s) => {
+          const settled = settle(s.homes, s.taxes, kind, id, amount);
+          if (settled.applied <= 0) return {};
+          const currency = sendCurrency(s);
+          const cost = payCost(settled.applied, currency);
+          const date = new Date().toISOString();
+          const account = accountId ?? payFrom(s);
+          return {
+            homes: settled.homes,
+            taxes: settled.taxes,
+            accounts: change(s.accounts, account, -cost.total),
+            payments: [
+              {
+                id: newId(),
+                date,
+                kind,
+                targetId: id,
+                title,
+                amount: settled.applied,
+                charged: cost.total,
+                currency,
+              },
+              ...s.payments,
+            ],
+            txs: [
+              {
+                id: newId(),
+                accountId: account,
+                date,
+                type: 'expense' as const,
+                amount: cost.total,
+                currency,
+                title,
+                bill: true,
+              },
+              ...s.txs,
+            ],
+          };
+        }),
       removeTx: (id) =>
         set((s) => {
           const tx = s.txs.find((t) => t.id === id);

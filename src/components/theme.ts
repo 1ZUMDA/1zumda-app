@@ -1,25 +1,29 @@
-import type { Relation, ShareKind } from '../domain/types';
+import type { Relation, ShareKind, TaxKind, UtilityKind } from '../domain/types';
 
 export const colors = {
-  bg: '#F4F7F6',
+  bg: '#F0F4EC',
   card: '#FFFFFF',
-  text: '#0B1F1C',
-  muted: '#728480',
-  primary: '#0E7C6F',
-  primaryDark: '#06302C',
-  primarySoft: '#E2F4F0',
-  accent: '#C8F36A',
+  text: '#0A140E',
+  ink: '#0A140E',
+  muted: '#6B7A70',
+  primary: '#1F9D4B',
+  primaryDark: '#07120B',
+  primarySoft: '#E5F4D8',
+  accent: '#C4F561',
   onDark: '#FFFFFF',
-  onDarkMuted: '#B4DDD5',
-  danger: '#C8372D',
-  dangerSoft: '#FDEDEB',
-  success: '#138A4A',
-  border: '#E6EDEB',
+  onDarkMuted: '#A5C4AF',
+  danger: '#D23B2E',
+  dangerSoft: '#FDECEA',
+  warn: '#B86E00',
+  warnSoft: '#FFF1D2',
+  success: '#1F9D4B',
+  border: '#E4EADF',
 };
 
 export const gradients = {
-  hero: ['#04241F', '#0A5A4F', '#119D82'],
-  primary: ['#0B6B60', '#13A185'],
+  hero: ['#050D08', '#0D2717', '#1B5430'],
+  primary: ['#CFF77E', '#86E06C'],
+  lime: ['#D6F98B', '#7FD96B'],
 } as const;
 
 export const shareMeta = {
@@ -39,3 +43,19 @@ export const relationMeta = {
   parents: { icon: 'heart', color: '#DB5A7B' },
   other: { icon: 'person', color: '#6B7C78' },
 } as const satisfies Record<Relation, { icon: string; color: string }>;
+
+export const utilityMeta = {
+  electricity: { icon: 'flash', color: '#E5A100' },
+  gas: { icon: 'flame', color: '#E2693A' },
+  water: { icon: 'water', color: '#2F8FD6' },
+  trash: { icon: 'trash', color: '#6F8B5E' },
+  heating: { icon: 'thermometer', color: '#D2503F' },
+  internet: { icon: 'wifi', color: '#7C6BD6' },
+} as const satisfies Record<UtilityKind, { icon: string; color: string }>;
+
+export const taxMeta = {
+  land: { icon: 'leaf', color: '#4F9A3C' },
+  property: { icon: 'business', color: '#2F7FD1' },
+  vehicle: { icon: 'car', color: '#6B7C78' },
+  income: { icon: 'cash', color: '#1F9D4B' },
+} as const satisfies Record<TaxKind, { icon: string; color: string }>;

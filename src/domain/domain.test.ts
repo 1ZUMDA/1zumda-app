@@ -1,6 +1,7 @@
 import { allocate } from './allocation';
 import { cycleState, planAfterSpending } from './budget';
 import { demoData } from './demo';
+import { allDues, dueStatus, dueTotals, mockDue, payCost, settle } from './home';
 import { dailyLimit, payCycle, periodSummary } from './analytics';
 import { parseAmount, formatNumber } from './money';
 import { missingCards, quote, quoteSingle } from './quote';
@@ -323,4 +324,53 @@ describe('demo data', () => {
       expect(summary.prevExpense).toBeGreaterThan(0);
     },
   );
+});
+
+describe('home dues', () => {
+  const now = new Date(2026, 5, 15, 10);
+  const at = (offset: number) => new Date(2026, 5, 15 + offset, 12).toISOString();
+
+  it('sets the status from the due date', () => {
+    expect(dueStatus({ due: 0, dueDate: at(-30) }, now)).toBe('paid');
+    expect(dueStatus({ due: 1, dueDate: at(-1) }, now)).toBe('overdue');
+    expect(dueStatus({ due: 1, dueDate: at(0) }, now)).toBe('soon');
+    expect(dueStatus({ due: 1, dueDate: at(10) }, now)).toBe('soon');
+    expect(dueStatus({ due: 1, dueDate: at(11) }, now)).toBe('ok');
+  });
+
+  it('makes the same demo debt for the same account', () => {
+    const a = mockDue('gas', '1234567', now);
+    expect(mockDue('gas', '1234567', now)).toEqual(a);
+    expect(a.due % 100).toBe(0);
+  });
+
+  it('charges the card in its own currency, rounded up, with the fee', () => {
+    // 245 000 so'm / 12 000 = 20.416 USD -> 20.42 USD, komissiya 1% = 0.21
+    expect(payCost(24500000, 'USD')).toEqual({ base: 2042, fee: 21, total: 2063 });
+    expect(payCost(24500000, 'UZS')).toEqual({ base: 24500000, fee: 245000, total: 24745000 });
+  });
+
+  it('settles a payment and never pays more than is due', () => {
+    const homes = [
+      { id: 'h', name: '', address: '', utilities: [{ id: 'u', kind: 'gas' as const, account: '1', due: 500, dueDate: at(1) }] },
+    ];
+    const taxes = [{ id: 't', kind: 'land' as const, period: '2026', due: 300, dueDate: at(-3) }];
+    expect(settle(homes, taxes, 'utility', 'u', 200)).toMatchObject({ applied: 200 });
+    expect(settle(homes, taxes, 'utility', 'u', 200).homes[0].utilities[0].due).toBe(300);
+    expect(settle(homes, taxes, 'tax', 't', 999)).toMatchObject({ applied: 300 });
+    expect(settle(homes, taxes, 'tax', 't', 999).taxes[0].due).toBe(0);
+  });
+
+  it('lists overdue first and totals them', () => {
+    const homes = [
+      { id: 'h', name: 'Uy', address: '', utilities: [{ id: 'u', kind: 'gas' as const, account: '1', due: 500, dueDate: at(3) }] },
+    ];
+    const taxes = [
+      { id: 't', kind: 'land' as const, period: '2026', due: 300, dueDate: at(-3) },
+      { id: 'p', kind: 'property' as const, period: '2026', due: 0, dueDate: at(-9) },
+    ];
+    const items = allDues(homes, taxes, now);
+    expect(items.map((i) => i.id)).toEqual(['t', 'u']);
+    expect(dueTotals(items)).toEqual({ total: 800, overdue: 300, overdueTax: 300, soonCount: 1 });
+  });
 });

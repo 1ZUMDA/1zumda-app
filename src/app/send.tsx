@@ -48,13 +48,15 @@ export default function Send() {
   const state = useStore();
   const from = sendCurrency(state);
   const to = receiveCurrency(state);
-  const params = useLocalSearchParams<{ mode?: string; amount?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; amount?: string; relation?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === 'split' ? 'split' : 'one');
   const [method, setMethod] = useState<Method>('card');
   const [cardNumber, setCardNumber] = useState('');
   const [phone, setPhone] = useState('');
   const [savedId, setSavedId] = useState('');
-  const [relation, setRelation] = useState<Relation | ''>('');
+  const [relation, setRelation] = useState<Relation | ''>(
+    RELATIONS.find((r) => r === params.relation) ?? '',
+  );
   const [editing, setEditing] = useState<string | null>(null);
   const [input, setInput] = useState(params.amount ?? '');
   const [busy, setBusy] = useState(false);

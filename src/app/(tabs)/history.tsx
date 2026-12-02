@@ -98,7 +98,7 @@ export default function History() {
                   value={`${income ? '+' : '−'}${formatMoney(tx.amount, tx.currency)}`}
                   valueColor={income ? colors.success : colors.text}
                   right={
-                    income ? undefined : (
+                    income || tx.bill ? undefined : (
                       <IconButton
                         name="trash-outline"
                         label={t('remove')}

@@ -1,6 +1,6 @@
 import { planAfterSpending } from './budget';
 import { quote, quoteSingle } from './quote';
-import type { Account, Card, Share, Transfer, Tx } from './types';
+import type { Account, Card, Home, Share, Tax, Transfer, Tx } from './types';
 
 const RUB = (value: number) => value * 100;
 const SALARY = RUB(100000);
@@ -65,7 +65,34 @@ export function demoData(now: Date, t: (key: string) => string) {
     { id: 'demo-main', label: 'Asosiy', last4: '4521', network: 'Mir', balance: RUB(11300) },
   ];
 
+  const day = (offset: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12).toISOString();
+  const SOM = 100;
+  const homes: Home[] = [
+    {
+      id: 'demo-home',
+      name: t('defaultHome'),
+      address: 'Toshkent sh., Chilonzor t.',
+      utilities: [
+        { id: 'u-el', kind: 'electricity', account: '2041876', due: 187400 * SOM, dueDate: day(4) },
+        { id: 'u-gas', kind: 'gas', account: '5530912', due: 94200 * SOM, dueDate: day(-6) },
+        { id: 'u-water', kind: 'water', account: '7712035', due: 0, dueDate: day(12) },
+        { id: 'u-trash', kind: 'trash', account: '3300481', due: 12000 * SOM, dueDate: day(18) },
+        { id: 'u-net', kind: 'internet', account: '9087654', due: 120000 * SOM, dueDate: day(9) },
+      ],
+    },
+  ];
+  const year = String(now.getFullYear());
+  const taxes: Tax[] = [
+    { id: `tax-land-${year}`, kind: 'land', period: year, due: 180000 * SOM, dueDate: day(-12) },
+    { id: `tax-property-${year}`, kind: 'property', period: year, due: 640000 * SOM, dueDate: day(25) },
+    { id: `tax-vehicle-${year}`, kind: 'vehicle', period: year, due: 0, dueDate: day(60) },
+  ];
+
   return {
+    homes,
+    taxes,
+    payments: [],
     direction: 'toUZ' as const,
     foreign: 'RUB' as const,
     payday,

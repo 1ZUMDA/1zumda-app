@@ -36,7 +36,7 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerTintColor: colors.primary,
+          headerTintColor: colors.ink,
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.bg },
           headerTitleStyle: { fontWeight: '700', color: colors.text },
@@ -48,6 +48,8 @@ export default function RootLayout() {
         <Stack.Screen name="send" options={{ title: t('sendShort') }} />
         <Stack.Screen name="template" options={{ title: t('template') }} />
         <Stack.Screen name="cards" options={{ title: t('cards') }} />
+        <Stack.Screen name="add-home" options={{ title: t('addHome') }} />
+        <Stack.Screen name="pay" options={{ title: t('payTitle') }} />
         <Stack.Screen name="expense" options={{ title: t('addExpense') }} />
       </Stack>
     </>

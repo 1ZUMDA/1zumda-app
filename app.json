@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Taqsim",
-    "slug": "taqsim",
+    "name": "1ZUMDA",
+    "slug": "zumda",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,13 +11,13 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0A1F13",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "uz.taqsim.app"
+      "package": "uz.zumda.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -27,6 +27,6 @@
       "expo-localization",
       "expo-font"
     ],
-    "scheme": "taqsim"
+    "scheme": "zumda"
   }
 }

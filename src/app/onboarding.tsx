@@ -7,12 +7,12 @@ import {
   Button,
   Chips,
   colors,
-  Icon,
   IconCircle,
   ListItem,
   Muted,
   type IconName,
 } from '../components/ui';
+import { Logo } from '../components/Logo';
 import { Hero } from '../components/visual';
 import { useStore, type Language } from '../store/useStore';
 
@@ -39,7 +39,7 @@ export default function Onboarding() {
       <Chips options={LANGUAGES} value={language} onChange={setLanguage} />
       <View style={styles.body}>
         <Hero style={{ paddingVertical: 32, gap: 12 }}>
-          <Icon name="paper-plane" size={44} color={colors.accent} />
+          <Logo size={72} />
           <Text style={styles.title}>{t('welcome')}</Text>
           <Text style={styles.text}>{t('welcomeText')}</Text>
         </Hero>

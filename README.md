@@ -1,6 +1,6 @@
-# Taqsim (MVP)
+# 1ZUMDA (MVP)
 
-Chet elda ishlovchilar uchun: oylik bir marta kiritiladi va oila, ota-ona, shaxsiy xarajat va seyfga taqsimlanadi.
+Chet elda ishlovchilar uchun: oylik bir marta kiritiladi va oila, ota-ona, shaxsiy xarajat va seyfga taqsimlanadi. "Uyim" bo'limida kommunal to'lovlar va soliqlar (qarz bo'lsa qizil ogohlantirish).
 
 **Demo:** bank, kurslar va komissiya soxta. Haqiqiy pul o'tkazilmaydi.
 
