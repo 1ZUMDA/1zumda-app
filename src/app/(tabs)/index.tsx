@@ -89,6 +89,7 @@ export default function Home() {
         <Action icon="paper-plane" label={t('sendShort')} href="/send" />
         <Action icon="remove-circle" label={t('expense')} href="/expense" />
         <Action icon="pie-chart" label={t('templateShort')} href="/template" />
+        <Action icon="sparkles" label={t('advisorShort')} href="/advisor" />
         <Action light icon="card" label={t('cards')} href="/cards" />
       </View>
     </>

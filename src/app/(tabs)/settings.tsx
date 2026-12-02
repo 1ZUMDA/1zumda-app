@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -6,12 +7,16 @@ import {
   Card,
   Chips,
   Field,
+  colors,
+  Icon,
   IconButton,
+  IconCircle,
   ListItem,
   Muted,
   Screen,
   SectionTitle,
 } from '../../components/ui';
+import { isDefaultPin } from '../../services/pin';
 import { demoData } from '../../domain/demo';
 import { formatNumber, parseAmount } from '../../domain/money';
 import type { Direction, ForeignCurrency } from '../../domain/types';
@@ -26,9 +31,26 @@ export default function Settings() {
   const [armed, setArmed] = useState(false);
   const [salary, setSalary] = useState<string | null>(null);
   const [armedDemo, setArmedDemo] = useState(false);
+  const [defaultPin, setDefaultPin] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      isDefaultPin().then(setDefaultPin);
+    }, []),
+  );
 
   return (
     <Screen>
+      <SectionTitle title={t('pinSection')} />
+      <Card>
+        <ListItem
+          title={t('pinSettings')}
+          left={<IconCircle name="keypad" color={defaultPin ? colors.warn : colors.primary} />}
+          right={<Icon name="chevron-forward" size={20} color={colors.muted} />}
+          onPress={() => router.push('/pin')}
+        />
+        {defaultPin ? <Muted>{t('pinDefaultWarn')}</Muted> : null}
+      </Card>
+
       <SectionTitle title={t('language')} />
       <Card>
         <Chips options={LANGUAGES} value={state.language} onChange={state.setLanguage} />

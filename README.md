@@ -33,4 +33,20 @@ npm run typecheck
 
 ## Hali yo'q
 
-Backend, haqiqiy bank integratsiyasi, kirish (login/PIN), maqsadli seyf, oila ko'rinishi, eslatmalar, kategoriyalar va diagrammalar.
+Haqiqiy bank integratsiyasi, login, oila ko'rinishi va eslatmalar.
+
+## PIN kod
+
+Ilova fonga o'tganda va qayta ochilganda 4 xonali PIN so'raladi. Standart PIN: `0000`, Sozlamalar > Xavfsizlik bo'limida o'zgartiriladi. PIN tuzlangan SHA-256 ko'rinishida `expo-secure-store` da saqlanadi. 5 ta xatodan keyin 30 soniya kutiladi.
+
+## Moliyaviy maslahatchi (AI)
+
+Bosh sahifadagi "Maslahat" tugmasi. Ilova serverga faqat jamlangan raqamlarni yuboradi (karta raqami, ism, litsevoy hisob yuborilmaydi), server Claude'ni chaqiradi. Claude kaliti faqat serverda.
+
+```bash
+cd server && npm install
+ANTHROPIC_API_KEY=sk-ant-... npm start      # http://localhost:8787
+adb reverse tcp:8787 tcp:8787                 # USB orqali telefon uchun
+```
+
+Muhit o'zgaruvchilari: `MODEL` (standart `claude-opus-5-5`), `APP_KEY` (bo'lsa ilova `EXPO_PUBLIC_ADVISOR_KEY` bilan yuboradi), `FALLBACK=off`, `PORT`. Ilovada manzil: `EXPO_PUBLIC_ADVISOR_URL`. Serverni `144.91.79.203` ga joylash alohida, ruxsatdan keyin; u yerda HTTPS (nginx) kerak.

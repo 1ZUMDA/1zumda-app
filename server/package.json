@@ -1,0 +1,13 @@
+{
+  "name": "zumda-advisor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "1ZUMDA moliyaviy maslahatchi: ilova va Claude orasidagi server",
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@anthropic-ai/sdk": "^0.100.0" }
+}

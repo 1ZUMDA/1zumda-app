@@ -1,3 +1,4 @@
+import { advisorContext } from './advisor';
 import { allocate } from './allocation';
 import { cycleState, planAfterSpending } from './budget';
 import { demoData } from './demo';
@@ -446,5 +447,32 @@ describe('demo data stays realistic', () => {
     const s = periodSummary(d.txs, d.transfers, 'RUB', d.payday, now, d.goals);
     expect(s.income - s.expense - s.sent - s.saved).toBeGreaterThan(0);
     expect(d.goals.every((g) => g.saved === g.entries.reduce((sum, e) => sum + e.amount, 0))).toBe(true);
+  });
+});
+
+describe('advisorContext', () => {
+  it("faqat jamlangan raqamlar: karta raqami va nomlar chiqmaydi", () => {
+    const now = new Date('2026-06-15T12:00:00');
+    const d = demoData(now, (k: string) => k);
+    const ctx = advisorContext(
+      {
+        currency: 'RUB',
+        payday: d.payday,
+        salary: d.salary,
+        accounts: d.accounts,
+        txs: d.txs,
+        transfers: d.transfers,
+        homes: d.homes,
+        taxes: d.taxes,
+        goals: d.goals,
+        limits: d.limits,
+      },
+      now,
+    );
+    const json = JSON.stringify(ctx);
+    for (const a of d.accounts) expect(json).not.toContain(a.last4 + '"');
+    expect(ctx.monthlySalary).toBe(Math.round(d.salary / 100));
+    expect(ctx.goals.length).toBe(d.goals.length);
+    expect(json.length).toBeLessThan(6000);
   });
 });
