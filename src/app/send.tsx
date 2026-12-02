@@ -33,7 +33,7 @@ import { missingCards, quote, quoteSingle } from '../domain/quote';
 import { maskCard, maskPhone, overLimits } from '../domain/recipient';
 import type { Relation, Transfer, TransferItem } from '../domain/types';
 import { bank } from '../services/bank';
-import { convert, MARGIN_BASIS_POINTS, UZS_PER_UNIT } from '../services/rates';
+import { convert, UZS_PER_UNIT } from '../services/rates';
 import { leavingAmount } from '../domain/wallet';
 import { receiveCurrency, sendCurrency, useStore } from '../store/useStore';
 
@@ -92,7 +92,7 @@ export default function Send() {
       : [];
   const noCard = split ? missingCards(items) : [];
   const ready = items.length > 0 && noCard.length === 0;
-  const totalMargin = items.reduce((sum, i) => sum + (i.margin ?? 0), 0);
+  const totalFee = items.reduce((sum, i) => sum + i.fee, 0);
 
   // Limit ogohlantiradi, lekin yuborishni to'xtatmaydi. Raqam to'liq bo'lmasa ham ko'rsatiladi.
   const planned = split
@@ -318,15 +318,7 @@ export default function Send() {
         onChange={(v) => !busy && setInput(v)}
       />
       <Muted center>{t('rate', { from: state.foreign, value: foreignRate, to: 'UZS' })}</Muted>
-      <Muted center>
-        {t(state.direction === 'toUZ' ? 'ourRate' : 'marginOnly', {
-          from: state.foreign,
-          value: formatNumber(
-            Math.round((UZS_PER_UNIT[state.foreign] * (10000 - MARGIN_BASIS_POINTS)) / 100),
-          ),
-          pct: MARGIN_BASIS_POINTS / 100,
-        })}
-      </Muted>
+      <Muted center>{t('noCommission')}</Muted>
 
       <AccountPicker amount={leaving} />
 
@@ -405,8 +397,8 @@ export default function Send() {
           ))}
           <Divider />
           <View style={styles.feeRow}>
-            <Muted>{t('commissionAndMargin')}</Muted>
-            <Text style={styles.fee}>{money(totalMargin)}</Text>
+            <Muted>{t('commission')}</Muted>
+            <Text style={styles.fee}>{money(totalFee)}</Text>
           </View>
         </Card>
       ) : (

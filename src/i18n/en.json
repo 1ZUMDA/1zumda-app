@@ -255,10 +255,6 @@
   "goalDemoCar": "Car",
   "goalDemoTrip": "Trip",
   "depositAmount": "Amount",
-  "ourRate": "0% commission, {{pct}}% rate margin. Rate: 1 {{from}} = {{value}} UZS",
-  "marginOnly": "0% commission. Rate margin: {{pct}}%",
-  "commissionAndMargin": "Commission and rate margin",
-  "rateMargin": "Rate margin",
   "commission": "Commission",
-  "atMarketRate": "At market rate"
+  "noCommission": "0% commission"
 }

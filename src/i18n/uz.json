@@ -255,10 +255,6 @@
   "goalDemoCar": "Mashina",
   "goalDemoTrip": "Safar",
   "depositAmount": "Summa",
-  "ourRate": "Komissiya 0%, kurs marjasi {{pct}}%. Kurs: 1 {{from}} = {{value}} UZS",
-  "marginOnly": "Komissiya 0%. Kurs marjasi: {{pct}}%",
-  "commissionAndMargin": "Komissiya va kurs marjasi",
-  "rateMargin": "Kurs marjasi",
   "commission": "Komissiya",
-  "atMarketRate": "Bozor kursi bo‘yicha"
+  "noCommission": "Komissiya 0%"
 }
